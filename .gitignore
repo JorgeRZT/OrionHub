@@ -1,0 +1,7 @@
+# secrets: only the *.example files are tracked
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.DS_Store
