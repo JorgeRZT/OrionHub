@@ -26,6 +26,7 @@ contract DeployLocal is DeployOrion {
             ecosystemBeneficiary: address(0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65),
             presaleStart: uint64(block.timestamp + 60),
             presaleEnd: uint64(block.timestamp + 60 + 7 days),
+            finalizationTimeout: uint64(365 days),
             priceUsdcPerOrion: 2000,
             softCap: 100_000e6,
             hardCap: 300_000e6,

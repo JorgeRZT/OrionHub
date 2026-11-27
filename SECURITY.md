@@ -29,7 +29,7 @@ issues that need a compromised user device.
 
 - **Pool price griefing (presale).** Anyone can initialise the Genesis pool at a wrong price before it is created,
   which would block finalisation. The deployment sequence creates the pool at the correct price immediately, and the
-  30-day finalisation window opens refunds automatically if finalisation is ever blocked.
+  emergency finalisation window (365 days proposed, an immutable deployment parameter) opens refunds automatically if finalisation is ever blocked.
 - **Single treasury payout.** The treasury share of the proceeds is sent in one transfer at finalisation.
 - **No allowlist.** Eligibility controls are not implemented; they depend on the legal review.
 - **Orion Spread** does not filter duplicate addresses on-chain, and tokens that charge a transfer fee deliver less

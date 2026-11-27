@@ -31,6 +31,10 @@ forge script script/DeployOpsale.s.sol:DeployOpsale --rpc-url "$RPC" --private-k
 On Base the gas is paid in **ETH**: a wallet that only holds USDC cannot deploy. Deploying `OrionSpread` costs about
 520,000 gas (a fraction of a US cent at the gas price of 27 November 2026).
 
+For the presale, `PRESALE_END` should leave the community plenty of time (90 days after the start is the proposal) and
+`FINALIZATION_TIMEOUT` is the emergency window after the end (default 365 days; allowed 7 days to 10 years). The
+second one is only a safety valve, never a deadline for buyers.
+
 The full ORION stack (`DeployOrion.s.sol`) needs the variables listed in the script (USDC, position manager,
 multisig, beneficiaries, presale window); read it before running. **Do not deploy it before the audit and the legal
 review.**
@@ -56,6 +60,32 @@ Requires Wrangler logged in (`npx wrangler@3 login`). To use verifyorion.com: Cl
 `verifyorion` → Custom domains.
 
 `npm run build` also writes `dist/_headers` (CSP limited to the configured RPC) and `dist/_redirects` (SPA fallback).
+
+## Wallet warnings (MetaMask / Blockaid)
+
+On the first connection from `verifyorion.pages.dev`, MetaMask showed *"This site shows signs of phishing or
+wallet-draining activity"* (*"Malicious: flagged as unsafe"*). What we checked:
+
+- The domain is **not** on MetaMask's public phishing list (`MetaMask/eth-phishing-detect`). The message comes from
+  the dapp scanner that MetaMask integrates (Blockaid), which scores sites with heuristics.
+- The bundle contacts only the public Base RPC (plus links to Basescan and MetaMask). Our code never signs messages
+  and never uses `permit`, `setApprovalForAll` or similar. Strings such as `personal_sign` in the bundle come from the
+  ethers library, not from our code.
+- Likely reasons for a heuristic flag: a brand-new site on a free shared subdomain (`pages.dev`), the words
+  *verify* / *presale* in the name, a wallet connection followed by token approvals, and an **unverified** contract
+  that moves tokens with `transferFrom` after an approval.
+
+What helps, and what we deliberately do **not** do (no cloaking or hiding code from scanners):
+
+1. **Verify the contract source on Basescan** (needs a free Etherscan/Basescan API key, then
+   `forge verify-contract`). Probably the single most useful step.
+2. **Report the false positive** to Blockaid (<https://report.blockaid.io>), pointing to the open-source repository,
+   the contract address and the security policy.
+3. **Use the permanent domain** (verifyorion.com) instead of a free subdomain, and connect it to the Pages project.
+4. Keep the transparency signals visible: source code link, `security.txt`, published addresses.
+
+Until the flag is cleared, tell users that it is a false positive that is being reported, and let them check the
+source and the contract themselves. Never tell users to ignore wallet warnings in general.
 
 ## Before the presale goes live
 

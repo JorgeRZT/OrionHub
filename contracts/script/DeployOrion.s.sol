@@ -30,6 +30,7 @@ contract DeployOrion is Script {
         address ecosystemBeneficiary;
         uint64 presaleStart;
         uint64 presaleEnd;
+        uint64 finalizationTimeout;
         uint256 priceUsdcPerOrion;
         uint256 softCap;
         uint256 hardCap;
@@ -59,6 +60,7 @@ contract DeployOrion is Script {
             ecosystemBeneficiary: vm.envAddress("ECOSYSTEM_BENEFICIARY"),
             presaleStart: uint64(vm.envUint("PRESALE_START")),
             presaleEnd: uint64(vm.envUint("PRESALE_END")),
+            finalizationTimeout: uint64(vm.envOr("FINALIZATION_TIMEOUT", uint256(365 days))),
             priceUsdcPerOrion: vm.envOr("PRICE_USDC_PER_ORION", uint256(2000)), // 0.002 USDC
             softCap: vm.envOr("SOFT_CAP", uint256(100_000e6)),
             hardCap: vm.envOr("HARD_CAP", uint256(300_000e6)),
@@ -103,6 +105,7 @@ contract DeployOrion is Script {
                 maxContribution: cfg.maxContribution,
                 startTime: cfg.presaleStart,
                 endTime: cfg.presaleEnd,
+                finalizationTimeout: cfg.finalizationTimeout,
                 liquidityBps: cfg.liquidityBps
             })
         );

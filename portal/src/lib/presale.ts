@@ -32,6 +32,8 @@ export interface PresaleSnapshot {
   genesisTokenId: bigint;
   genesisPool: string;
   user?: UserPosition;
+  /** Live `totalSupply()` of the ORION token, when it could be read. */
+  orionSupply?: bigint;
   /** Block timestamp used for countdowns, in seconds. */
   chainTime: number;
 }
@@ -65,6 +67,13 @@ export async function loadSnapshot(
     provider.getBlock("latest"),
   ]);
 
+  let orionSupply: bigint | undefined;
+  try {
+    orionSupply = (await erc20Contract(orion, provider).totalSupply()) as bigint;
+  } catch {
+    orionSupply = undefined; // the token is optional context: never block the page for it
+  }
+
   let user: UserPosition | undefined;
   if (account) {
     const usdcToken = erc20Contract(usdc, provider);
@@ -82,6 +91,7 @@ export async function loadSnapshot(
     softCap, hardCap, minContribution, maxContribution, priceUsdcPerOrion,
     liquidityBps: Number(liquidityBps), raised, finalized, genesisTokenId, genesisPool,
     user,
+    orionSupply,
     chainTime: block?.timestamp ?? Math.floor(Date.now() / 1000),
   };
 }

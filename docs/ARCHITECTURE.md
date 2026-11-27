@@ -20,7 +20,7 @@ flowchart LR
 
 | Contract | Responsibility | Privileges |
 |---|---|---|
-| `OrionToken` | ERC-20 + permit. 1,000,000,000 fixed supply, minted once in the constructor to the presale and vesting contracts | none (no owner, mint, burn, pause, tax) |
+| `OrionToken` | ERC-20 + permit. 1,000,000,000 fixed supply, minted once in the constructor to the presale and vesting contracts | none: no owner, mint, burn, upgrade, pause, blacklist or tax (see "Supply guarantees") |
 | `OrionPresale` | Contributions, withdrawals, refunds, claims, finalisation | none (no admin; state derived from time and totals) |
 | `GenesisLocker` | Receives the Genesis Uniswap v3 position NFT and keeps it forever | none; can only `collect` fees to a fixed recipient |
 | `OrionSpread` | Splits an amount equally between up to 300 wallets in one transaction | none (no owner, no fee, non-custodial) |
@@ -33,6 +33,20 @@ The presale needs the token address and the token needs the presale address (it 
 this without any setter: it creates the presale first, with the token address predicted from the deployer's next
 nonce, then creates the token and asserts the prediction. No externally owned account ever holds ORION.
 
+## Supply guarantees
+
+`OrionToken` cannot be inflated, reduced or altered after deployment, and has no owner. The guarantees are enforced
+by the code (the whole supply is minted once in the constructor, which reverts unless the total is exactly
+1,000,000,000) and by tests that would fail if anyone added a mint, burn, owner, upgrade or pause function:
+
+- the runtime bytecode is searched for the selectors of ~35 dangerous functions (positive controls prove the search works),
+- the compiled ABI is compared with the exact list of standard ERC-20 + permit functions (website test suite),
+- a fuzz test and a stateful invariant test run transfers, approvals, `transferFrom` and `permit` and assert that
+  `totalSupply()` never moves and that balances always add up to it,
+- the EIP-1967 proxy slots are empty.
+
+The website shows `totalSupply()` read live from the contract and flags any difference from the fixed supply.
+
 ## Presale lifecycle
 
 ```mermaid
@@ -44,7 +58,7 @@ stateDiagram-v2
     Ended --> Failed: raised < soft cap
     Ended --> Finalizable: raised >= soft cap
     Finalizable --> Finalized: finalizePresale() (anyone)
-    Finalizable --> Failed: 30 days without finalisation
+    Finalizable --> Failed: emergency window passes (365 days proposed)
     Failed --> [*]: refund() (no fee, no deadline)
     Finalized --> [*]: claim()
 ```
@@ -74,7 +88,7 @@ sequenceDiagram
 ```
 
 The call takes no parameters. Any failure reverts everything, so the presale stays finalisable and can be retried
-until the 30-day deadline.
+until the emergency window ends (an immutable deployment parameter, 365 days proposed, 7 days to 10 years allowed). It is not a deadline for buyers, who can join until the sale ends.
 
 ## Orion Spread
 

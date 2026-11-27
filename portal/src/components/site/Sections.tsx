@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 import { RouteLink } from "./RouteLink";
 import {
-  WHITEPAPER, ALLOCATION, ASSURANCE, COMMS_RULES, DECISIONS, FAQ, GOVERNANCE_PHASES, GOVERNANCE_RISKS, LIQUIDITY_FLOW,
+  SUPPLY_GUARANTEES, SUPPLY_VERIFY, WHITEPAPER, ALLOCATION, ASSURANCE, COMMS_RULES, DECISIONS, FAQ, GOVERNANCE_PHASES, GOVERNANCE_RISKS, LIQUIDITY_FLOW,
   LIQUIDITY_NOT, OPEN_QUESTIONS, PRESALE_STATES, PRINCIPLES, PRODUCTS, PUBLISHED_ITEMS, ROADMAP, STEPS,
   TOKEN_FACTS, TOKEN_UTILITY, TRUST_NO, TRUST_YES, VESTING,
 } from "../../content";
@@ -306,6 +306,26 @@ export function TransparencySection({ live }: { live: ReactNode }) {
           separate from verifiable data.
         </SectionHead>
         {live}
+        <div className="tile supply-tile gap-top" data-testid="supply-guarantees">
+          <h3>ORION supply: fixed, with no owner</h3>
+          <p className="lead-sm">
+            Nobody, including the team, can create more ORION, destroy any, or change the token after it is deployed.
+            This is how the contract is built, and how you can check it.
+          </p>
+          <ul className="checks supply-list">
+            {SUPPLY_GUARANTEES.map((g) => (
+              <li key={g.title}><strong>{g.title}.</strong> {g.text}</li>
+            ))}
+          </ul>
+          <h4 className="verify-title">How to verify it yourself</h4>
+          <ol className="num-list">
+            {SUPPLY_VERIFY.map((v) => <li key={v}>{v}</li>)}
+          </ol>
+          <p className="muted small">
+            This describes the contract in the open-source repository. It is not a substitute for an independent audit,
+            which is still pending.
+          </p>
+        </div>
         <div className="grid g2 gap-top">
           <div className="tile">
             <h3>What we publish</h3>

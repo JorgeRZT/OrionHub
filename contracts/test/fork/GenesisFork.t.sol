@@ -48,6 +48,7 @@ contract GenesisForkTest is Test, DeployOrion {
             ecosystemBeneficiary: makeAddr("ecosystem"),
             presaleStart: start,
             presaleEnd: end,
+            finalizationTimeout: 365 days,
             priceUsdcPerOrion: 2000,
             softCap: 100_000e6,
             hardCap: 300_000e6,

@@ -53,7 +53,7 @@ Rules:
 | Softcap (minimum) | 100,000 USDC | [PH] |
 | Hardcap (maximum) | 300,000 USDC (= 150M ORION at the price above) | [PH] |
 | Per-wallet min / max | 50 / 5,000 USDC | [PH] |
-| Duration | 14 days, fixed `startTime` and `endTime` set at deploy | [PH] |
+| Duration | 90 days, fixed `startTime` and `endTime` set at deploy | [PH] |
 | Whitelist / KYC | Decide with counsel. **Not implemented in the v0.1 contracts**; it would be added once the legal decision is made | [L] |
 | Oversubscription | Hardcap is first-come: contributions beyond remaining capacity are rejected (or partially accepted up to the cap). No pro-rata | [P] |
 
@@ -93,7 +93,7 @@ Terms shown at contribution time must state rule 3 explicitly. [L]
 - Computes amounts from stored state only: `lpUSDC = raised * 60%`, `treasuryUSDC = raised - lpUSDC`, `lpORION = lpUSDC / listingPrice`.
 - Creates the Genesis position and hands it to the locker (section 4) in the same transaction. If any step reverts, the whole transaction reverts and state stays `FINALIZABLE`, so it can be retried. No partial states.
 - Slippage and pool-price manipulation: if the pool already exists with a manipulated price, creation must either revert or initialise at the intended price. Handle explicitly: create and initialise the pool inside the same transaction, and revert if `sqrtPriceX96` differs from the expected value. [P]
-- Safety valve: if finalisation is not executed within 30 days after `endTime`, the state moves to `FAILED` and refunds open. This prevents funds being stuck if the launch path breaks. [P]
+- Safety valve: if finalisation is not executed within the emergency window after `endTime` (365 days proposed, an immutable deployment parameter between 7 days and 10 years), the state moves to `FAILED` and refunds open. It is not a deadline for buyers (they can join until `endTime`, proposed at 90 days). This prevents funds being stuck if the launch path breaks. [P]
 
 ### 3.5 Genesis listing price
 
@@ -146,7 +146,7 @@ Reason: forcing ORION for every payment makes advertisers buy a volatile token b
 ## 7. Test plan (minimum)
 
 - Presale: success, failure at exactly softcap-1 and softcap, hardcap hit, over-cap contribution, withdraw before end, refund after failure, double refund, double claim, double finalise.
-- Finalisation: pre-existing pool at the wrong price, USDC transfer failure, reentrancy, call before `endTime`, call after the 30-day timeout.
+- Finalisation: pre-existing pool at the wrong price, USDC transfer failure, reentrancy, call before `endTime`, call after the emergency window.
 - Locker: attempt every possible principal withdrawal path (fork test).
 - Invariants: `USDC balance >= sum(unrefunded contributions)` until finalisation; total ORION supply constant; no ORION balance outside the declared contracts at deploy.
 - Rounding with 6-decimal USDC vs 18-decimal ORION.

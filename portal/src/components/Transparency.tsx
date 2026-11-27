@@ -1,7 +1,8 @@
 import type { ChainConfig } from "../lib/chains";
 import { explorerAddressUrl } from "../lib/chains";
 import { ZeroAddress } from "ethers";
-import { formatUsdc, shortAddress } from "../lib/format";
+import { formatOrion, formatUsdc, shortAddress } from "../lib/format";
+import { FIXED_SUPPLY_TOKENS } from "../content";
 import type { PresaleSnapshot } from "../lib/presale";
 
 function AddressRow({ label, address, chain }: { label: string; address: string; chain: ChainConfig }) {
@@ -33,6 +34,15 @@ export function Transparency({ s, chain }: { s: PresaleSnapshot; chain: ChainCon
         <AddressRow label="Treasury" address={s.treasury} chain={chain} />
         {hasPosition && <AddressRow label="Genesis pool" address={s.genesisPool} chain={chain} />}
         {hasPosition && <div><dt>Locked position NFT</dt><dd>#{s.genesisTokenId.toString()}</dd></div>}
+        {s.orionSupply !== undefined && (
+          <div data-testid="live-supply">
+            <dt>ORION total supply (read live)</dt>
+            <dd>
+              {formatOrion(s.orionSupply, 0)}
+              {s.orionSupply === FIXED_SUPPLY_TOKENS * 10n ** 18n ? " · matches the fixed supply" : " · DIFFERS from the published fixed supply"}
+            </dd>
+          </div>
+        )}
         <div><dt>Liquidity share of raise</dt><dd>{s.liquidityBps / 100}%</dd></div>
         <div><dt>Per-wallet limit</dt><dd>{formatUsdc(s.minContribution)} – {formatUsdc(s.maxContribution)} USDC</dd></div>
       </dl>

@@ -38,7 +38,7 @@ contracts, a React website and the whitepaper, all in one repository.
 
 | | |
 |---|---|
-| **`OrionToken`** | Fixed supply (1,000,000,000), minted once to the allocation contracts. No owner, mint, burn, pause or tax |
+| **`OrionToken`** | Fixed supply (1,000,000,000), minted once to the allocation contracts. **No owner, no mint, no burn, no upgrade, no pause or tax**: the supply cannot be inflated or altered, and tests enforce it |
 | **`OrionPresale`** | Refundable USDC presale. State is derived from time and totals, so there is no admin. Anyone can finalise; finalisation creates the Uniswap v3 liquidity |
 | **`GenesisLocker`** | Holds the initial liquidity position forever. It has no function to withdraw it, only to collect fees to a fixed address |
 | **`OrionSpread`** | Splits an amount equally between up to 300 wallets in one transaction. Non-custodial, no owner, no fee. **Live on Base** |
@@ -59,7 +59,7 @@ stateDiagram-v2
     Active --> Finalizable: ended, minimum met
     Active --> Failed: ended, minimum missed
     Finalizable --> Finalized: anyone finalises, liquidity locked
-    Finalizable --> Failed: 30 days without finalisation
+    Finalizable --> Failed: emergency window passes (365 days proposed)
     Failed --> [*]: full refunds, no fee, no deadline
     Finalized --> [*]: buyers claim ORION
 ```
@@ -122,6 +122,7 @@ consistency checks between the whitepaper, the website and the contracts). See [
 | [Deployment](docs/DEPLOYMENT.md) | Addresses, deploying contracts and the site, pre-launch checklist |
 | [Testing](docs/TESTING.md) | Test layers and how to run them |
 | [Orion Spread](docs/ORION-SPREAD.md) | Using the tool, contract API, cost, caveats |
+| [Presale hardening plan](docs/PRESALE-HARDENING.md) | Properties to prove, test and analysis work items, exit criteria for mainnet |
 | [Security policy](SECURITY.md) | Reporting, scope, known limitations |
 | [Contributing](CONTRIBUTING.md) | Setup and rules |
 

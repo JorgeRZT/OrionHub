@@ -137,6 +137,28 @@ These are design properties of the current code. They are not yet an audited spe
 
 Presale, token, liquidity lock, vesting, treasury and governance are kept as separate contracts with narrow responsibilities. There is no single oversized contract combining unrelated functions. Section 10 and Appendix B list the contracts.
 
+### 4.5 Supply guarantees
+
+**Nobody, including the team, can create more ORION, destroy any, or change the token after it is deployed.** This is how the contract is built, and it can be checked:
+
+| Guarantee | What it means |
+|---|---|
+| **No owner** | The token contract has no owner or administrator of any kind. Nobody can change it. |
+| **No minting** | There is no mint function. The whole supply is created once, inside the constructor, at deployment. |
+| **No burning** | There is no burn function either, so the supply cannot shrink. |
+| **No upgrades** | It is not a proxy and has no upgrade function: the code at the address is the code for good. |
+| **No pause, blacklist or tax** | Nobody can freeze a wallet, block transfers or take a cut of them. |
+| **A fixed amount** | 1,000,000,000 ORION, enforced in the constructor: deployment fails unless the minted total is exactly that. |
+
+**How to verify it yourself.**
+
+1. Read `totalSupply()` on the block explorer: it must be 1,000,000,000 and it can never change.
+2. Open the verified source: besides the standard ERC-20 and permit functions there is nothing else.
+3. Run the tests: the repository checks that the token exposes no mint, burn, owner, upgrade, pause or blacklist function, that its code has no proxy footprint, and that no sequence of transfers, approvals or permits can change the supply.
+4. Always confirm that the token address you interact with is the one published on the project website.
+
+The project website also reads `totalSupply()` live from the token contract and flags any difference from the published fixed supply. These guarantees describe the contract in the repository. They are not a substitute for an independent audit, which is still pending.
+
 ## 5. The ORION token
 
 ### 5.1 Role
@@ -160,6 +182,7 @@ ORION is intended to be the common token of the ecosystem. It may be used for:
 | Decimals | 18 | Proposed |
 | Supply model | Fixed. Entire supply minted once at deployment | Recommended |
 | Owner, mint, burn, pause, blacklist, tax | None | Design baseline |
+| Supply changes after deployment | None possible: no mint, no burn, no owner, no upgrade | Design baseline |
 
 At deployment the supply is minted directly into the presale contract and the vesting contracts. No externally owned wallet holds ORION at launch.
 
@@ -207,8 +230,8 @@ These figures are placeholders for the final specification. The values live in t
 | Minimum target (soft cap) | 100,000 USDC |
 | Maximum (hard cap) | 300,000 USDC |
 | Per-wallet limits | 50 to 5,000 USDC |
-| Duration | 14 days, fixed start and end timestamps |
-| Finalisation window | 30 days after the end |
+| Duration | 90 days, fixed start and end timestamps. Long on purpose, so the community can take its time and nobody joins under pressure |
+| Finalisation window | 365 days after the end. An emergency valve set at deployment (allowed range: 7 days to 10 years), not a deadline for buyers |
 | Liquidity share of proceeds | 60% |
 | Treasury share of proceeds | 40% |
 
@@ -224,7 +247,7 @@ The presale has five states:
 | **Active** | Contributions are open. Full withdrawals are allowed. |
 | **Finalizable** | The sale has ended and the minimum was met. Anyone can finalise. |
 | **Finalized** | Liquidity is locked. Buyers can claim ORION. |
-| **Failed** | The minimum was not met, or nobody finalised within 30 days. Full refunds. |
+| **Failed** | The minimum was not met, or finalisation stayed blocked for the whole emergency window. Full refunds. |
 
 Reaching the minimum target alone never ends the sale early. The sale ends at the end time, or as soon as the hard cap is reached.
 
@@ -240,7 +263,7 @@ Stated once and not changed afterwards:
 
 Once all conditions are met, **any address** can call the finalisation function. It takes no parameters, so the caller cannot choose amounts, recipients or prices. All values derive from stored state.
 
-The call either completes entirely or reverts entirely. If something fails (for example, the liquidity pool cannot be created at the expected price), the presale stays finalisable and can be retried. If nobody manages to finalise within 30 days of the end, the presale becomes Failed and refunds open. Funds cannot be stuck.
+The call either completes entirely or reverts entirely. If something fails (for example, the liquidity pool cannot be created at the expected price), the presale stays finalisable and can be retried. If nobody manages to finalise during the emergency window after the end (365 days in the proposal, fixed at deployment), the presale becomes Failed and refunds open. The window is not a deadline for buyers: buyers can join for as long as the sale itself is open, which is the long sale period above. Funds cannot be stuck.
 
 ### 6.6 What finalisation does
 
@@ -310,7 +333,8 @@ Governance risks to address: token concentration, bought voting power and short-
 
 - Token contract address and verified source
 - Network and deployment transaction
-- Total supply and distribution wallets
+- Total supply (read live from the token contract) and distribution wallets
+- A statement of the supply guarantees and how to verify them
 - Presale target, cap, status and final outcome
 - Presale terms and refund status
 - Liquidity pool and position identifiers
@@ -360,7 +384,7 @@ Wherever possible, the project website reads this information directly from the 
 
 We list them because disclosing them is part of the transparency commitment.
 
-- **Pool price griefing.** Anyone can initialise the Genesis pool at a wrong price before it is created, which would block finalisation. The deployment sequence creates the pool at the correct price immediately, and if finalisation were ever blocked, the 30-day window opens refunds automatically.
+- **Pool price griefing.** Anyone can initialise the Genesis pool at a wrong price before it is created, which would block finalisation. The deployment sequence creates the pool at the correct price immediately, and if finalisation were ever blocked, the emergency window opens refunds automatically once it has passed.
 - **Single treasury payout.** The treasury share of the proceeds is sent in one transfer at finalisation. Releasing it in tranches is under consideration.
 - **No allowlist.** Eligibility controls are not implemented and depend on the legal review.
 - **Dependence on external protocols.** The design depends on Uniswap v3 and on USDC, including the issuer's ability to freeze balances.

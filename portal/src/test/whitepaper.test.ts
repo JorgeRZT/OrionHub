@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { buildHtml, renderBody, slug } from "../../scripts/build-whitepaper.mjs";
 // @ts-expect-error plain JS build script
 import { buildHeaders } from "../../scripts/headers.mjs";
-import { ALLOCATION, ASSURANCE, DECISIONS, DEPLOYED, FAQ, OPEN_QUESTIONS, WHITEPAPER } from "../content";
+import { ALLOCATION, ASSURANCE, DECISIONS, DEPLOYED, FAQ, OPEN_QUESTIONS, SUPPLY_GUARANTEES, SUPPLY_VERIFY, WHITEPAPER } from "../content";
 
 const root = resolve(__dirname, "../..");
 const md = readFileSync(resolve(root, "../ORION_Whitepaper_v0.1.md"), "utf8");
@@ -91,7 +91,10 @@ describe("whitepaper is consistent with the website and the contracts", () => {
     expect(rows["Minimum target (soft cap)"]).toBe("100,000 USDC");
     expect(rows["Maximum (hard cap)"]).toBe("300,000 USDC");
     expect(rows["Per-wallet limits"]).toBe("50 to 5,000 USDC");
-    expect(rows["Finalisation window"]).toMatch(/30 days/);
+    expect(rows["Finalisation window"]).toMatch(/365 days after the end/);
+    expect(rows["Finalisation window"]).toMatch(/emergency valve/);
+    expect(rows["Finalisation window"]).toMatch(/not a deadline for buyers/);
+    expect(rows["Duration"]).toMatch(/^90 days/);
     expect(rows["Liquidity share of proceeds"]).toBe("60%");
     expect(rows["Treasury share of proceeds"]).toBe("40%");
   });
@@ -144,6 +147,55 @@ describe("whitepaper is consistent with the website and the contracts", () => {
       expect(faq.a).toMatch(needle);
       expect(md).toMatch(needle);
     }
+  });
+});
+
+describe("no time pressure on buyers", () => {
+  it("the whitepaper no longer presents 30 days as a limit anywhere", () => {
+    expect(md).not.toMatch(/30 days|30-day/);
+  });
+
+  it("explains that the emergency window is not a deadline for buyers", () => {
+    expect(section("### 6.5 Permissionless finalisation")).toMatch(/not a deadline for buyers/);
+    expect(section("### 6.3 Lifecycle")).toMatch(/emergency window/);
+  });
+
+  it("keeps the safety valve: refunds open if finalisation never happens", () => {
+    expect(section("### 6.5 Permissionless finalisation")).toMatch(/refunds open/);
+    expect(section("### 6.5 Permissionless finalisation")).toMatch(/Funds cannot be stuck/);
+  });
+});
+
+describe("ORION supply guarantees in the whitepaper", () => {
+  const sec = () => section("### 4.5 Supply guarantees");
+
+  it("states that nobody, including the team, can change the supply", () => {
+    expect(sec()).toMatch(/Nobody, including the team, can create more ORION, destroy any, or change the token/);
+  });
+
+  it("lists exactly the guarantees the website shows, with the same wording", () => {
+    const rows = tableRows(sec()).slice(1);
+    expect(rows.map((r) => r[0])).toEqual(SUPPLY_GUARANTEES.map((g) => g.title));
+    expect(rows.map((r) => r[1])).toEqual(SUPPLY_GUARANTEES.map((g) => g.text));
+  });
+
+  it("explains how to verify it, step by step, as the website does", () => {
+    const plain = sec().replace(/`/g, ""); // the Markdown wraps code in backticks, the website does not
+    for (const step of SUPPLY_VERIFY) expect(plain).toContain(step);
+  });
+
+  it("is honest: it describes the contract in the repository and the audit is still pending", () => {
+    expect(sec()).toMatch(/not a substitute for an independent audit, which is still pending/);
+  });
+
+  it("is reflected in the token facts, the publication list and the live supply read-out", () => {
+    expect(section("### 5.2 Token facts")).toMatch(/Supply changes after deployment \| None possible: no mint, no burn, no owner, no upgrade/);
+    expect(section("### 9.1 What will be published")).toMatch(/Total supply \(read live from the token contract\)/);
+    expect(sec()).toMatch(/reads `totalSupply\(\)` live/);
+  });
+
+  it("does not claim the contract is immune to every risk", () => {
+    expect(sec()).not.toMatch(/unhackable|impossible to hack|100% secure|completely safe/i);
   });
 });
 

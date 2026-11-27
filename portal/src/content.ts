@@ -143,7 +143,7 @@ export const FAQ = [
   },
   {
     q: "Can I get my money back?",
-    a: "Yes. While the presale is live you can leave at any moment and get 100% of the USDC you deposited back, with no fee and no penalty: one click on \"Withdraw contribution\". If the presale fails (the minimum target is not reached, or nobody finalises within 30 days of the end), every contributor can also refund in full, with no fee and no deadline. The one case where you cannot exit is a presale that has ended successfully: at that point the funds have already been used to create the locked liquidity, and you receive your ORION instead.",
+    a: "Yes. While the presale is live you can leave at any moment and get 100% of the USDC you deposited back, with no fee and no penalty: one click on \"Withdraw contribution\". If the presale fails (the minimum target is not reached, or finalisation stays blocked for the whole emergency window after the end, proposed at one year), every contributor can also refund in full, with no fee and no deadline. The one case where you cannot exit is a presale that has ended successfully: at that point the funds have already been used to create the locked liquidity, and you receive your ORION instead.",
   },
   {
     q: "What stops the team from taking the liquidity?",
@@ -198,7 +198,7 @@ export const PRESALE_STATES = [
   { name: "Active", text: "Contributions open. Full withdrawals allowed." },
   { name: "Finalizable", text: "Ended with the minimum met. Anyone can finalise." },
   { name: "Finalized", text: "Liquidity locked. Buyers can claim ORION." },
-  { name: "Failed", text: "Minimum missed or not finalised in 30 days. Full refunds." },
+  { name: "Failed", text: "Minimum missed, or not finalised within the emergency window. Full refunds." },
 ];
 
 export const LIQUIDITY_FLOW = [
@@ -261,7 +261,8 @@ export const GOVERNANCE_RISKS = [
 export const PUBLISHED_ITEMS = [
   "Token contract address and verified source",
   "Network and deployment transaction",
-  "Total supply and distribution wallets",
+  "Total supply (read live from the token contract) and distribution wallets",
+  "A statement of the supply guarantees and how to verify them",
   "Presale target, cap, status and final outcome",
   "Presale terms and refund status",
   "Liquidity pool and position identifiers",
@@ -359,3 +360,22 @@ export const REPO = {
   url: "https://github.com/JorgeRZT/OrionHub",
   security: "https://github.com/JorgeRZT/OrionHub/security/advisories/new",
 } as const;
+
+/** ORION supply: what the contract guarantees and how anyone can verify it. */
+export const FIXED_SUPPLY_TOKENS = 1_000_000_000n;
+
+export const SUPPLY_GUARANTEES = [
+  { title: "No owner", text: "The token contract has no owner or administrator of any kind. Nobody can change it." },
+  { title: "No minting", text: "There is no mint function. The whole supply is created once, inside the constructor, at deployment." },
+  { title: "No burning", text: "There is no burn function either, so the supply cannot shrink." },
+  { title: "No upgrades", text: "It is not a proxy and has no upgrade function: the code at the address is the code for good." },
+  { title: "No pause, blacklist or tax", text: "Nobody can freeze a wallet, block transfers or take a cut of them." },
+  { title: "A fixed amount", text: "1,000,000,000 ORION, enforced in the constructor: deployment fails unless the minted total is exactly that." },
+];
+
+export const SUPPLY_VERIFY = [
+  "Read totalSupply() on the block explorer: it must be 1,000,000,000 and it can never change.",
+  "Open the verified source: besides the standard ERC-20 and permit functions there is nothing else.",
+  "Run the tests: the repository checks that the token exposes no mint, burn, owner, upgrade, pause or blacklist function, that its code has no proxy footprint, and that no sequence of transfers, approvals or permits can change the supply.",
+  "Always confirm that the token address you interact with is the one published on the project website.",
+];

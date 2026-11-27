@@ -18,7 +18,7 @@ import {IUniswapV3Pool} from "./interfaces/IUniswapV3Pool.sol";
 ///   Active  --(hardCap reached OR endTime)--> ended
 ///   ended   --(raised <  softCap)--> Failed
 ///   ended   --(raised >= softCap)--> Finalizable --finalizePresale()--> Finalized
-///   Finalizable --(endTime + FINALIZATION_TIMEOUT passes)--> Failed
+///   Finalizable --(endTime + finalizationTimeout passes)--> Failed
 ///
 /// Refund rules:
 ///   - Active:  a contributor may withdraw their whole contribution at any time.
@@ -56,14 +56,20 @@ contract OrionPresale is ReentrancyGuard {
         uint256 maxContribution;
         uint64 startTime;
         uint64 endTime;
+        /// @dev Emergency window after `endTime`. Buyers are never under time pressure to join (that is `endTime`);
+        ///      this only matters once the sale has ended successfully: if finalisation is blocked or nobody
+        ///      calls it for this long, refunds open so funds can never be locked.
+        uint64 finalizationTimeout;
         /// @dev Share of raised USDC used for Genesis liquidity, in basis points.
         uint16 liquidityBps;
     }
 
     uint256 public constant ORION_UNIT = 1e18;
     uint256 public constant BPS = 10_000;
-    /// @notice If nobody finalises within this window after `endTime`, the sale becomes refundable.
-    uint256 public constant FINALIZATION_TIMEOUT = 30 days;
+    /// @notice Shortest allowed emergency window: enough time for anyone to call `finalizePresale`.
+    uint256 public constant MIN_FINALIZATION_TIMEOUT = 7 days;
+    /// @notice Longest allowed emergency window. The safety valve must stay finite so funds can never be locked.
+    uint256 public constant MAX_FINALIZATION_TIMEOUT = 3_650 days;
     /// @notice Uniswap v3 0.3% fee tier (tick spacing 60).
     uint24 public constant POOL_FEE = 3000;
     int24 public constant MIN_TICK = -887_220;
@@ -84,6 +90,8 @@ contract OrionPresale is ReentrancyGuard {
     uint256 public immutable maxContribution;
     uint64 public immutable startTime;
     uint64 public immutable endTime;
+    /// @notice Emergency window after `endTime` (see `Config.finalizationTimeout`).
+    uint64 public immutable finalizationTimeout;
     uint16 public immutable liquidityBps;
 
     /// @notice Total USDC currently contributed (reduced by withdrawals while active).
@@ -131,7 +139,8 @@ contract OrionPresale is ReentrancyGuard {
         if (
             c.priceUsdcPerOrion == 0 || c.softCap == 0 || c.softCap > c.hardCap || c.minContribution == 0
                 || c.minContribution > c.maxContribution || c.startTime <= block.timestamp || c.endTime <= c.startTime
-                || c.liquidityBps == 0 || c.liquidityBps >= BPS
+                || c.liquidityBps == 0 || c.liquidityBps >= BPS || c.finalizationTimeout < MIN_FINALIZATION_TIMEOUT
+                || c.finalizationTimeout > MAX_FINALIZATION_TIMEOUT
         ) revert InvalidConfig();
 
         usdc = IERC20(c.usdc);
@@ -147,6 +156,7 @@ contract OrionPresale is ReentrancyGuard {
         maxContribution = c.maxContribution;
         startTime = c.startTime;
         endTime = c.endTime;
+        finalizationTimeout = c.finalizationTimeout;
         liquidityBps = c.liquidityBps;
     }
 
@@ -167,7 +177,7 @@ contract OrionPresale is ReentrancyGuard {
 
     /// @notice Last timestamp at which `finalizePresale` can still be called.
     function finalizationDeadline() public view returns (uint256) {
-        return uint256(endTime) + FINALIZATION_TIMEOUT;
+        return uint256(endTime) + finalizationTimeout;
     }
 
     /// @notice ORION (18 decimals) bought by `usdcAmount` at the presale price, rounded down.

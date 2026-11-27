@@ -35,6 +35,7 @@ contract OrionPresaleTest is OrionFixture {
             maxContribution: 5_000e6,
             startTime: uint64(block.timestamp + 1 days),
             endTime: uint64(block.timestamp + 15 days),
+            finalizationTimeout: 365 days,
             liquidityBps: 6000
         });
     }
@@ -78,7 +79,7 @@ contract OrionPresaleTest is OrionFixture {
     }
 
     function test_constructorRejectsInvalidConfigs() public {
-        for (uint256 i; i < 9; ++i) {
+        for (uint256 i; i < 11; ++i) {
             OrionPresale.Config memory c = _config();
             if (i == 0) c.priceUsdcPerOrion = 0;
             if (i == 1) c.softCap = 0;
@@ -89,9 +90,46 @@ contract OrionPresaleTest is OrionFixture {
             if (i == 6) c.endTime = c.startTime; // empty window
             if (i == 7) c.liquidityBps = 0;
             if (i == 8) c.liquidityBps = 10_000;
+            if (i == 9) c.finalizationTimeout = 7 days - 1; // too short for anyone to finalise
+            if (i == 10) c.finalizationTimeout = 3_650 days + 1; // the safety valve must stay finite
             vm.expectRevert(OrionPresale.InvalidConfig.selector);
             new OrionPresale(c);
         }
+    }
+
+    function test_finalizationWindowIsConfigurableWithinBounds() public {
+        OrionPresale.Config memory c = _config();
+        c.finalizationTimeout = 7 days; // the shortest allowed
+        assertEq(new OrionPresale(c).finalizationDeadline(), uint256(c.endTime) + 7 days);
+        c.finalizationTimeout = 3_650 days; // the longest allowed
+        assertEq(new OrionPresale(c).finalizationDeadline(), uint256(c.endTime) + 3_650 days);
+        assertEq(presale.MIN_FINALIZATION_TIMEOUT(), 7 days);
+        assertEq(presale.MAX_FINALIZATION_TIMEOUT(), 3_650 days);
+    }
+
+    function test_noTimePressureOnBuyersTheEmergencyWindowStartsOnlyAfterTheSaleEnds() public {
+        _raise(100_000e6);
+        // while the sale is open (even 300 days in, for a long sale) buyers can still join and withdraw
+        vm.warp(end - 1);
+        assertEq(uint256(presale.state()), uint256(OrionPresale.State.Active));
+        // after the end the sale is finalizable for a full year, not 30 days
+        vm.warp(end);
+        assertEq(uint256(presale.state()), uint256(OrionPresale.State.Finalizable));
+        vm.warp(uint256(end) + 30 days + 1);
+        assertEq(uint256(presale.state()), uint256(OrionPresale.State.Finalizable), "30 days is no longer a deadline");
+        vm.warp(uint256(end) + 364 days);
+        presale.finalizePresale();
+        assertTrue(presale.finalized());
+    }
+
+    function test_theEmergencyValveStillOpensRefundsWhenFinalisationNeverHappens() public {
+        _finalizable(100_000e6);
+        vm.warp(presale.finalizationDeadline());
+        assertEq(uint256(presale.state()), uint256(OrionPresale.State.Finalizable));
+        vm.warp(presale.finalizationDeadline() + 1);
+        assertEq(uint256(presale.state()), uint256(OrionPresale.State.Failed));
+        vm.prank(vm.addr(10_000));
+        presale.refund();
     }
 
     // ------------------------------------------------------------------ pricing helpers
@@ -581,7 +619,8 @@ contract OrionPresaleTest is OrionFixture {
     function test_timeoutBoundary() public {
         _finalizable(100_000e6);
         uint256 deadline = presale.finalizationDeadline();
-        assertEq(deadline, uint256(end) + 30 days);
+        assertEq(deadline, uint256(end) + 365 days);
+        assertEq(presale.finalizationTimeout(), 365 days);
 
         vm.warp(deadline);
         assertEq(uint256(presale.state()), uint256(OrionPresale.State.Finalizable), "last valid second");

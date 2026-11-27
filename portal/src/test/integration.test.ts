@@ -266,7 +266,7 @@ describe.skipIf(!hasTools)("portal ↔ real contracts on anvil", () => {
     await expectFriendlyError(refund(user, dep.presale), /no contribution/i);
   });
 
-  it("timeout path: a sale nobody finalises becomes refundable after 30 days", async () => {
+  it("emergency window: a sale nobody finalises stays finalisable for a full year, then becomes refundable", async () => {
     await reset();
     await warpTo(dep.startTime + 1);
     await raiseFromCrowd(100_000_000_000n);
@@ -275,13 +275,23 @@ describe.skipIf(!hasTools)("portal ↔ real contracts on anvil", () => {
     await mined(contribute(fan, dep.presale, 100_000_000n));
 
     await warpTo(dep.endTime + 1);
-    expect((await snapshot()).state).toBe(PresaleState.Finalizable);
-    await warpTo(dep.endTime + 30 * 86_400 + 1);
+    const s = await snapshot();
+    expect(s.state).toBe(PresaleState.Finalizable);
+    expect(s.finalizationDeadline - s.endTime).toBe(365 * 86_400); // the window is a year, not 30 days
+
+    await warpTo(dep.endTime + 31 * 86_400);
+    expect((await snapshot()).state).toBe(PresaleState.Finalizable); // 30 days is no longer a deadline
+    await warpTo(s.finalizationDeadline + 1);
     expect((await snapshot()).state).toBe(PresaleState.Failed);
 
     await mined(refund(fan, dep.presale));
     const usdc = new Contract(dep.usdc, ["function balanceOf(address) view returns (uint256)"], rpc);
     expect(await usdc.balanceOf(await fan.getAddress())).toBe(100_000_000n);
+  });
+
+  it("the live ORION supply read by the portal is the fixed supply", async () => {
+    await reset();
+    expect((await snapshot()).orionSupply).toBe(1_000_000_000n * 10n ** 18n);
   });
 
   it("hard cap ends the sale early and caps the last contribution", async () => {

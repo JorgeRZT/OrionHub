@@ -427,3 +427,11 @@ textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3
 @media (max-width: 400px) {
   .brand span { display: none; }
 }
+
+/* supply guarantees */
+.supply-tile { border-color: rgba(92,255,143,.35); background: linear-gradient(180deg, rgba(92,255,143,.05), rgba(10,12,20,.8)); }
+.supply-tile .lead-sm { color: var(--text2); font-size: .95rem; margin: 4px 0 16px; max-width: 70ch; }
+.supply-list { grid-template-columns: repeat(2, 1fr); gap: 10px 32px; }
+.supply-list strong { color: var(--text); }
+.verify-title { margin: 20px 0 8px; }
+@media (max-width: 700px) { .supply-list { grid-template-columns: 1fr; } }

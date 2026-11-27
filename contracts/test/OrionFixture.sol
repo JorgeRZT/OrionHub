@@ -52,6 +52,7 @@ abstract contract OrionFixture is Test, DeployOrion {
             ecosystemBeneficiary: ecosystemBeneficiary,
             presaleStart: start,
             presaleEnd: end,
+            finalizationTimeout: 365 days,
             priceUsdcPerOrion: 2000,
             softCap: 100_000e6,
             hardCap: 300_000e6,
