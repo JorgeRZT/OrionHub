@@ -1,163 +1,43 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AppConfig } from "../../lib/config";
 import type { WalletState } from "../../hooks/useWallet";
-import { useStepRunner, type StepState } from "../../hooks/useStepRunner";
-import { describeError, isUserRejection } from "../../lib/errors";
+import { useStepRunner } from "../../hooks/useStepRunner";
+import { describeError } from "../../lib/errors";
 import { explorerAddressUrl, explorerTxUrl } from "../../lib/chains";
 import { shortAddress } from "../../lib/format";
-import { DEAD, DEXES, MAX_SUPPLY_TOKENS, type DexId, type QuoteAsset } from "../../lib/creator/constants";
-import { deployToken, validateToken, verifyDeployedToken, type TokenErrors } from "../../lib/creator/token";
+import { DEAD, DEXES, type DexId, type QuoteAsset } from "../../lib/creator/constants";
 import { buildSteps, describeResult, preflight, quoteAddress, QUOTE_DECIMALS, type MarketRequest, type MarketResult, type Preflight } from "../../lib/creator/markets";
 import { loadTokenInfo, normaliseAddress, type TokenInfo } from "../../lib/creator/info";
 import { formatAmount, formatUnitPrice, parseAmount } from "../../lib/creator/format";
+import { swapPath, venueOfPool } from "../../lib/swap/swap";
+import { RouteLink } from "../site/RouteLink";
+import { STATUS_TEXT, ToolBanners, ToolHero } from "./shared";
 
 interface Props {
   config: AppConfig;
   wallet: WalletState;
+  onNavigate: (path: string) => void;
 }
 
-const STATUS_TEXT: Record<StepState["status"], string> = {
-  pending: "Waiting",
-  wallet: "Confirm in your wallet…",
-  confirming: "Confirming…",
-  done: "Done",
-  skipped: "Not needed",
-  failed: "Failed",
-};
-
-export function CreatorPage({ config, wallet }: Props) {
+export function MarketMakerPage({ config, wallet, onNavigate }: Props) {
   const connected = Boolean(wallet.account) && !wallet.wrongNetwork;
-  const [createdToken, setCreatedToken] = useState<string>();
-
   return (
     <div className="creator-page">
-      <section className="section spread-hero">
-        <div className="container">
-          <span className="eyebrow">Orion Launch · In development</span>
-          <h1>Create a token. Open its market.</h1>
-          <p className="lead">
-            Two tools in one page. <strong>Token Creator</strong> deploys a plain, fixed-supply token from your wallet.
-            <strong> Market Maker</strong> opens its liquidity pool on Aerodrome or Uniswap v2, v3 or v4, and can burn the
-            liquidity position in the same transaction. ORION charges nothing, holds nothing and has no admin.
-          </p>
-        </div>
-      </section>
-
-      <section className="container creator-grid" aria-label="Token Creator and Market Maker">
-        <div className="banner warning full" role="note">
-          <strong>Read before you use it.</strong> Anybody can create any token, so creating one proves nothing about it, and
-          a token with a pool is not safe or valuable because of that. These tools are not audited. Every transaction is
-          irreversible, and burning the liquidity cannot be undone. Do not copy the name of an existing project. You pay
-          network gas and the exchange fees, and nothing else.
-        </div>
-
-        {!wallet.hasWallet && <p className="banner error full" role="alert">No wallet detected. Install MetaMask or a compatible wallet.</p>}
-        {wallet.wrongNetwork && (
-          <p className="banner warning full" role="status">
-            Your wallet is on the wrong network. <button className="btn sm warn" type="button" onClick={() => void wallet.switchNetwork()}>Switch to {config.chain.name}</button>
-          </p>
-        )}
-        {config.chain.id !== 8453 && <p className="banner warning full" role="status">This tool only knows the exchanges deployed on Base. Switch the site to Base to use it.</p>}
-
-        <TokenCreator config={config} wallet={wallet} connected={connected} onCreated={setCreatedToken} />
-        <MarketMaker config={config} wallet={wallet} connected={connected} prefill={createdToken} />
+      <ToolHero eyebrow="Orion Launch · Market Maker · In development" title="Open a market for a token">
+        Opens a new liquidity pool for a token you hold, on Aerodrome or Uniswap v2, v3 or v4, paired with USDC or WETH,
+        and can burn the liquidity position in the same transaction. Do not have a token yet? Create one in the{" "}
+        <RouteLink href="/token-creator" onNavigate={onNavigate}>Token Creator</RouteLink>.
+      </ToolHero>
+      <section className="container creator-grid single" aria-label="Market Maker">
+        <ToolBanners config={config} wallet={wallet} />
+        <MarketMaker config={config} wallet={wallet} connected={connected} onNavigate={onNavigate} />
       </section>
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------------------------- Token Creator
 
-function TokenCreator({ config, wallet, connected, onCreated }: Props & { connected: boolean; onCreated: (address: string) => void }) {
-  const [name, setName] = useState("");
-  const [symbol, setSymbol] = useState("");
-  const [supply, setSupply] = useState("");
-  const [errors, setErrors] = useState<TokenErrors>({});
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string; href?: string }>();
-  const [created, setCreated] = useState<{ address: string; hash: string }>();
-
-  async function create() {
-    const v = validateToken({ name, symbol, supply });
-    if (!v.ok) {
-      setErrors(v.errors);
-      return;
-    }
-    setErrors({});
-    setBusy(true);
-    setNotice(undefined);
-    try {
-      const signer = await wallet.getSigner();
-      const d = await deployToken(signer, v.value);
-      setNotice({ kind: "ok", text: "Transaction sent. Waiting for confirmation…", href: explorerTxUrl(config.chain, d.tx.hash) });
-      await d.tx.wait();
-      await verifyDeployedToken(signer, d.address, v.value);
-      setCreated({ address: d.address, hash: d.tx.hash });
-      setNotice(undefined);
-      onCreated(d.address);
-    } catch (e) {
-      setNotice({ kind: "err", text: isUserRejection(e) ? "Cancelled in your wallet." : describeError(e) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="card creator-card" aria-labelledby="token-creator-title">
-      <h2 id="token-creator-title">1. Token Creator</h2>
-      <p className="muted">
-        A standard ERC-20 with 18 decimals. The whole supply is minted once, to your wallet. It has no owner, no minting,
-        no burning, no pause, no blacklist, no tax and no upgrades, and that cannot be changed later.
-      </p>
-
-      <div className="field">
-        <label htmlFor="tc-name">Name</label>
-        <input id="tc-name" placeholder="My Token" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} disabled={busy} />
-        {errors.name && <p className="hint bad">{errors.name}</p>}
-      </div>
-      <div className="field">
-        <label htmlFor="tc-symbol">Symbol</label>
-        <input id="tc-symbol" placeholder="MYT" value={symbol} maxLength={16} onChange={(e) => setSymbol(e.target.value)} disabled={busy} />
-        {errors.symbol && <p className="hint bad">{errors.symbol}</p>}
-      </div>
-      <div className="field">
-        <label htmlFor="tc-supply">Total supply (whole tokens)</label>
-        <input id="tc-supply" inputMode="numeric" placeholder="1000000000" value={supply} onChange={(e) => setSupply(e.target.value)} disabled={busy} />
-        <p className="hint">Between 1 and {MAX_SUPPLY_TOKENS.toLocaleString("en-US")}. It is fixed for good the moment the token is created.</p>
-        {errors.supply && <p className="hint bad">{errors.supply}</p>}
-      </div>
-
-      {notice && (
-        <p className={`banner ${notice.kind === "ok" ? "ok" : "error"}`} role={notice.kind === "err" ? "alert" : "status"} data-testid="token-notice">
-          {notice.text} {notice.href && <a href={notice.href} target="_blank" rel="noopener noreferrer">View</a>}
-        </p>
-      )}
-
-      {!wallet.account ? (
-        <button className="btn primary lg" type="button" disabled={!wallet.hasWallet || wallet.connecting} onClick={() => void wallet.connect()}>Connect wallet</button>
-      ) : (
-        <button className="btn primary lg" type="button" disabled={!connected || busy || config.chain.id !== 8453} onClick={() => void create()}>
-          {busy ? "Creating…" : "Create token"}
-        </button>
-      )}
-
-      {created && (
-        <div className="result" data-testid="token-created">
-          <h3>Token created</h3>
-          <p>
-            Address: <code>{created.address}</code>{" "}
-            {explorerAddressUrl(config.chain, created.address) && <a href={explorerAddressUrl(config.chain, created.address)} target="_blank" rel="noopener noreferrer">View on the explorer</a>}
-          </p>
-          <p className="muted small">The whole supply is in your wallet. Add the address to your wallet to see it, then open its market below.</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------- Market Maker
-
-function MarketMaker({ config, wallet, connected, prefill }: Props & { connected: boolean; prefill?: string }) {
+function MarketMaker({ config, wallet, connected, onNavigate }: Props & { connected: boolean }) {
   const [tokenInput, setTokenInput] = useState("");
   const [token, setToken] = useState<TokenInfo>();
   const [tokenError, setTokenError] = useState<string>();
@@ -171,9 +51,14 @@ function MarketMaker({ config, wallet, connected, prefill }: Props & { connected
   const [failure, setFailure] = useState<string>();
   const runner = useStepRunner();
 
+  // `/market-maker?token=0x…&dex=uniswap-v3` pre-fills the form (the Token Creator links here)
   useEffect(() => {
-    if (prefill) setTokenInput(prefill);
-  }, [prefill]);
+    const q = new URLSearchParams(window.location.search);
+    const t = q.get("token");
+    if (t && normaliseAddress(t)) setTokenInput(t.trim());
+    const d = q.get("dex");
+    if (d && DEXES.some((x) => x.id === d)) setDex(d as DexId);
+  }, []);
 
   const started = runner.steps.length > 0;
   const address = normaliseAddress(tokenInput);
@@ -251,7 +136,7 @@ function MarketMaker({ config, wallet, connected, prefill }: Props & { connected
 
   return (
     <div className="card creator-card" aria-labelledby="market-maker-title">
-      <h2 id="market-maker-title">2. Market Maker</h2>
+      <h2 id="market-maker-title">Market Maker</h2>
       <p className="muted">
         Opens a new pool for a token you hold, paired with USDC or WETH, at the price given by the amounts you choose.
         It only opens new pools: if the pair already exists on that exchange it stops.
@@ -368,6 +253,9 @@ function MarketMaker({ config, wallet, connected, prefill }: Props & { connected
               : <>The liquidity position is held by your wallet. You can remove it from the exchange's own interface.</>}
           </p>
           <p className="muted small">Pairs with {request.quote} at {quoteAddress(request.quote)}.</p>
+          <p>
+            <RouteLink className="btn primary" href={swapPath(request.token, venueOfPool(request.dex))} onNavigate={onNavigate}>Open the swap page for this token</RouteLink>
+          </p>
         </div>
       )}
     </div>

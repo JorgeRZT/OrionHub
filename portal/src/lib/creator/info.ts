@@ -17,10 +17,10 @@ export function normaliseAddress(input: string): string | undefined {
 }
 
 /** Reads a token. Throws if the address is not an ERC-20 on this network. */
-export async function loadTokenInfo(provider: Provider, address: string, account: string): Promise<TokenInfo> {
+export async function loadTokenInfo(provider: Provider, address: string, account?: string): Promise<TokenInfo> {
   const c = new Contract(address, ERC20_ABI, provider);
   const [name, symbol, decimals, totalSupply, balance] = await Promise.all([
-    c.name(), c.symbol(), c.decimals(), c.totalSupply(), c.balanceOf(account),
+    c.name(), c.symbol(), c.decimals(), c.totalSupply(), account ? c.balanceOf(account) : Promise.resolve(0n),
   ]);
   return { address, name, symbol, decimals: Number(decimals), totalSupply, balance };
 }

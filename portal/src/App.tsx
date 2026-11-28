@@ -18,7 +18,9 @@ import { explorerAddressUrl } from "./lib/chains";
 import type { Eip1193Provider } from "./lib/wallet";
 import { useRoute } from "./lib/route";
 import { SpreadPage } from "./components/spread/SpreadPage";
-import { CreatorPage } from "./components/creator/CreatorPage";
+import { TokenCreatorPage } from "./components/creator/TokenCreatorPage";
+import { MarketMakerPage } from "./components/creator/MarketMakerPage";
+import { SwapPage } from "./components/swap/SwapPage";
 import { LAUNCH } from "./content";
 
 interface Props {
@@ -33,7 +35,7 @@ export default function App({ config, ethereum, pollMs }: Props) {
   const { route, navigate } = useRoute();
 
   useEffect(() => {
-    document.title = route === "spread" ? "Orion Spread — ORION" : route === "creator" ? "Token Creator & Market Maker — ORION" : "ORION — Verifiable rules, useful apps";
+    document.title = route === "spread" ? "Orion Spread — ORION" : route === "creator" ? "Token Creator — ORION" : route === "market" ? "Market Maker — ORION" : route === "swap" ? "Swap — ORION" : "ORION — Verifiable rules, useful apps";
   }, [route]);
   const publicProvider = useMemo(
     () => (config.rpcUrl ? new JsonRpcProvider(config.rpcUrl, config.chain.id, { staticNetwork: true }) : undefined),
@@ -55,7 +57,11 @@ export default function App({ config, ethereum, pollMs }: Props) {
         {route === "spread" ? (
           <SpreadPage config={config} wallet={wallet} />
         ) : route === "creator" ? (
-          <CreatorPage config={config} wallet={wallet} />
+          <TokenCreatorPage config={config} wallet={wallet} onNavigate={navigate} />
+        ) : route === "market" ? (
+          <MarketMakerPage config={config} wallet={wallet} onNavigate={navigate} />
+        ) : route === "swap" ? (
+          <SwapPage config={config} wallet={wallet} readProvider={publicProvider} />
         ) : (
         <>
         <Hero />

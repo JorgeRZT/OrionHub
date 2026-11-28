@@ -38,3 +38,10 @@ export async function setUsdcBalance(provider: JsonRpcProvider, usdc: string, ac
   const slot = keccak256(AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [account, 9]));
   await provider.send("anvil_setStorageAt", [usdc, slot, zeroPadValue(toBeHex(amount), 32)]);
 }
+
+/** A brand-new funded account, so a test never inherits balances from an earlier one. */
+export async function freshAccount(provider: JsonRpcProvider): Promise<Wallet> {
+  const w = new Wallet(Wallet.createRandom().privateKey, provider);
+  await provider.send("anvil_setBalance", [w.address, toBeHex(10n ** 21n)]);
+  return w;
+}

@@ -166,12 +166,12 @@ export interface Step {
   run: (signer: Signer) => Promise<ContractTransactionResponse | undefined>;
 }
 
-async function chainDeadline(signer: Signer, seconds = 1200): Promise<bigint> {
+export async function chainDeadline(signer: Signer, seconds = 1200): Promise<bigint> {
   const block = await signer.provider!.getBlock("latest");
   return BigInt((block?.timestamp ?? Math.floor(Date.now() / 1000)) + seconds);
 }
 
-function approveStep(key: string, label: string, token: string, spender: string, amount: bigint): Step {
+export function approveStep(key: string, label: string, token: string, spender: string, amount: bigint): Step {
   return {
     key, label,
     async run(signer) {
@@ -183,7 +183,7 @@ function approveStep(key: string, label: string, token: string, spender: string,
   };
 }
 
-function permit2Step(key: string, label: string, token: string, spender: string, amount: bigint): Step {
+export function permit2Step(key: string, label: string, token: string, spender: string, amount: bigint): Step {
   return {
     key, label,
     async run(signer) {

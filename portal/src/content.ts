@@ -83,9 +83,9 @@ export const PRODUCTS: { name: string; tag: string; text: string; status: Produc
   },
   {
     name: "Orion Swap",
-    tag: "Swap interface",
-    text: "Built on established liquidity infrastructure instead of a new AMM, and only if there is a clear reason to.",
-    status: "Future option",
+    tag: "Swap page for any token",
+    text: "Open /swap?token=0x…&dex=uniswap or aerodrome to buy or sell a token in its pool, with a quote, a price-impact warning and a slippage limit. It uses the exchanges' own contracts, with no fee from ORION.",
+    status: "In development",
   },
 ];
 

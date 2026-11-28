@@ -23,7 +23,8 @@ export function Footer({ contractUrl, route, onNavigate }: { contractUrl?: strin
               <RouteLink key={l.id} href={route === "home" ? `#${l.id}` : `/#${l.id}`} onNavigate={onNavigate}>{l.label}</RouteLink>
             ))}
             {g.title === "Project" && <RouteLink href="/spread" onNavigate={onNavigate}>Orion Spread (app)</RouteLink>}
-            {g.title === "Project" && <RouteLink href="/token-creator" onNavigate={onNavigate}>Token Creator & Market Maker (app)</RouteLink>}
+            {g.title === "Project" && <RouteLink href="/token-creator" onNavigate={onNavigate}>Token Creator (app)</RouteLink>}
+            {g.title === "Project" && <RouteLink href="/market-maker" onNavigate={onNavigate}>Market Maker (app)</RouteLink>}
           </nav>
         ))}
         <div>

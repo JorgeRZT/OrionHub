@@ -184,5 +184,9 @@ describe("routeFromPath", () => {
     expect(routeFromPath("/token-creator")).toBe("creator");
     expect(routeFromPath("/token-creator/")).toBe("creator");
     expect(routeFromPath("/token-creators")).toBe("home");
+    expect(routeFromPath("/market-maker")).toBe("market");
+    expect(routeFromPath("/swap")).toBe("swap");
+    expect(routeFromPath("/swap/")).toBe("swap");
+    expect(routeFromPath("/swaps")).toBe("home");
   });
 });

@@ -4,6 +4,13 @@ All notable changes. Version numbers follow the documents, not semantic versioni
 
 ## Unreleased
 
+### Separate pages, decimals, swap
+- Token Creator (`/token-creator`) and Market Maker (`/market-maker`) are now two pages. The Token Creator starts with a supply of
+  469,000,000,000 and 12 decimals and has a decimals field (0-18); `CreatorToken` takes the decimals as a constructor argument.
+- New `/swap?token=<address>&dex=uniswap|aerodrome`: buy or sell a token in its Aerodrome or Uniswap v2/v3/v4 pool, tested on a
+  Base fork.
+- The Products section of the home page is shown in two rows.
+
 ### Token Creator and Market Maker (`/token-creator`)
 - New page with two wallet-only tools: deploy a plain fixed-supply token (new `CreatorToken` contract, CREATE2 with a random
   salt) and open its pool on Aerodrome or Uniswap v2/v3/v4 with USDC or WETH, optionally burning the position in the same

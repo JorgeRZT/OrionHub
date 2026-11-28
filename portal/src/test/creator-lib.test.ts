@@ -5,7 +5,7 @@ import { getCreate2Address, keccak256 } from "ethers";
 import { describe, expect, it } from "vitest";
 import artifact from "../lib/creator/creatorTokenArtifact.json";
 import { ADDRESSES, CREATE2_PROXY, DEAD, DEXES, TOKENS, type DexId, type QuoteAsset } from "../lib/creator/constants";
-import { buildInitCode, newSalt, predictTokenAddress, validateToken } from "../lib/creator/token";
+import { DEFAULT_DECIMALS, DEFAULT_SUPPLY, buildInitCode, newSalt, predictTokenAddress, validateToken } from "../lib/creator/token";
 import { buildSteps, openingSqrtPrice, quoteAddress, spenderFor, v4PoolId, type MarketRequest } from "../lib/creator/markets";
 import { Q96 } from "../lib/creator/math";
 import { formatAmount, formatUnitPrice, parseAmount } from "../lib/creator/format";
@@ -15,19 +15,19 @@ const LOW_TOKEN = "0x0000000000000000000000000000000000001234";
 const HIGH_TOKEN = "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF";
 
 describe("validateToken", () => {
-  const ok = { name: "My Token", symbol: "MYT", supply: "1000000" };
+  const ok = { name: "My Token", symbol: "MYT", supply: "1000000", decimals: "18" };
   it("accepts a normal token and parses the supply", () => {
     const v = validateToken(ok);
-    expect(v).toEqual({ ok: true, value: { name: "My Token", symbol: "MYT", supplyTokens: 1_000_000n } });
+    expect(v).toEqual({ ok: true, value: { name: "My Token", symbol: "MYT", supplyTokens: 1_000_000n, decimals: 18 } });
   });
   it("trims, and allows thousands separators in the supply", () => {
-    const v = validateToken({ name: "  Spaced  ", symbol: " SP ", supply: "1,000,000" });
-    expect(v).toMatchObject({ ok: true, value: { name: "Spaced", symbol: "SP", supplyTokens: 1_000_000n } });
+    const v = validateToken({ name: "  Spaced  ", symbol: " SP ", supply: "1,000,000", decimals: " 12 " });
+    expect(v).toMatchObject({ ok: true, value: { name: "Spaced", symbol: "SP", supplyTokens: 1_000_000n, decimals: 12 } });
   });
   it("rejects empty fields", () => {
-    const v = validateToken({ name: "", symbol: "", supply: "" });
+    const v = validateToken({ name: "", symbol: "", supply: "", decimals: "" });
     expect(v.ok).toBe(false);
-    if (!v.ok) expect(Object.keys(v.errors).sort()).toEqual(["name", "supply", "symbol"]);
+    if (!v.ok) expect(Object.keys(v.errors).sort()).toEqual(["decimals", "name", "supply", "symbol"]);
   });
   it("rejects supplies that are zero, fractional, negative, scientific or above 1e15", () => {
     for (const supply of ["0", "1.5", "-5", "1e9", "abc", "1000000000000001"]) {
@@ -52,8 +52,29 @@ describe("validateToken", () => {
   });
 });
 
+describe("decimals and the form defaults", () => {
+  const base = { name: "T", symbol: "T", supply: "1" };
+  it("the form starts with 469,000,000,000 tokens and 12 decimals", () => {
+    expect(DEFAULT_SUPPLY).toBe("469000000000");
+    expect(DEFAULT_DECIMALS).toBe("12");
+    const v = validateToken({ name: "T", symbol: "T", supply: DEFAULT_SUPPLY, decimals: DEFAULT_DECIMALS });
+    expect(v).toMatchObject({ ok: true, value: { supplyTokens: 469_000_000_000n, decimals: 12 } });
+  });
+  it("accepts 0 to 18 and nothing else", () => {
+    for (const d of ["0", "6", "9", "12", "18"]) expect(validateToken({ ...base, decimals: d }).ok, d).toBe(true);
+    for (const d of ["", "19", "-1", "1.5", "abc", "100", "1e1"]) expect(validateToken({ ...base, decimals: d }).ok, d).toBe(false);
+  });
+  it("the decimals are part of the init code, so they change the address", () => {
+    const p = { name: "T", symbol: "T", supplyTokens: 1n };
+    const salt = newSalt();
+    const a = predictTokenAddress(buildInitCode({ ...p, decimals: 12 }, ACCOUNT), salt);
+    const b = predictTokenAddress(buildInitCode({ ...p, decimals: 18 }, ACCOUNT), salt);
+    expect(a).not.toBe(b);
+  });
+});
+
 describe("token deployment data", () => {
-  const params = { name: "My Token", symbol: "MYT", supplyTokens: 1_000_000n };
+  const params = { name: "My Token", symbol: "MYT", supplyTokens: 1_000_000n, decimals: 12 };
   it("the embedded artifact is the compiled CreatorToken", () => {
     const path = resolve(__dirname, "../../../contracts/out/CreatorToken.sol/CreatorToken.json");
     if (!existsSync(path)) return; // needs `forge build`

@@ -23,7 +23,10 @@ export function Header({ network, route, onNavigate, children }: { network?: str
             Spread
           </RouteLink>
           <RouteLink className={route === "creator" ? "active" : undefined} href="/token-creator" onNavigate={(p) => { setOpen(false); onNavigate(p); }} aria-current={route === "creator" ? "page" : undefined}>
-            Create
+            Create token
+          </RouteLink>
+          <RouteLink className={route === "market" ? "active" : undefined} href="/market-maker" onNavigate={(p) => { setOpen(false); onNavigate(p); }} aria-current={route === "market" ? "page" : undefined}>
+            Market maker
           </RouteLink>
           <a href={WHITEPAPER.href} target="_blank" rel="noopener noreferrer">
             {WHITEPAPER.label}<span aria-hidden="true"> ↗</span>

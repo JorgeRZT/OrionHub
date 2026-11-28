@@ -1,20 +1,26 @@
 import { AbiCoder, concat, getCreate2Address, hexlify, keccak256, randomBytes, Contract, type ContractTransactionResponse, type Signer } from "ethers";
 import artifact from "./creatorTokenArtifact.json";
 import { ERC20_ABI } from "./abis";
-import { CREATE2_PROXY, MAX_NAME_LENGTH, MAX_SUPPLY_TOKENS, MAX_SYMBOL_LENGTH } from "./constants";
+import { CREATE2_PROXY, MAX_DECIMALS, MAX_NAME_LENGTH, MAX_SUPPLY_TOKENS, MAX_SYMBOL_LENGTH } from "./constants";
 
 export interface TokenInput {
   name: string;
   symbol: string;
   /** Whole tokens, digits only. */
   supply: string;
+  /** Decimals, 0 to 18. */
+  decimals: string;
 }
 
 export interface TokenParams {
   name: string;
   symbol: string;
   supplyTokens: bigint;
+  decimals: number;
 }
+
+export const DEFAULT_SUPPLY = "469000000000";
+export const DEFAULT_DECIMALS = "12";
 
 export type TokenErrors = Partial<Record<keyof TokenInput, string>>;
 
@@ -45,12 +51,17 @@ export function validateToken(input: TokenInput): { ok: true; value: TokenParams
     else if (supplyTokens > MAX_SUPPLY_TOKENS) errors.supply = "The supply cannot exceed 1,000,000,000,000,000 (1e15).";
   }
 
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { name, symbol, supplyTokens } };
+  const decimalsText = input.decimals.trim();
+  let decimals = 0;
+  if (!/^\d{1,2}$/.test(decimalsText) || Number(decimalsText) > MAX_DECIMALS) errors.decimals = `Whole number from 0 to ${MAX_DECIMALS}.`;
+  else decimals = Number(decimalsText);
+
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { name, symbol, supplyTokens, decimals } };
 }
 
 /** Creation code of CreatorToken followed by its ABI-encoded constructor arguments. */
 export function buildInitCode(params: TokenParams, recipient: string): string {
-  const args = AbiCoder.defaultAbiCoder().encode(["string", "string", "uint256", "address"], [params.name, params.symbol, params.supplyTokens, recipient]);
+  const args = AbiCoder.defaultAbiCoder().encode(["string", "string", "uint256", "uint8", "address"], [params.name, params.symbol, params.supplyTokens, params.decimals, recipient]);
   return concat([artifact.bytecode, args]);
 }
 
@@ -88,9 +99,9 @@ export async function verifyDeployedToken(signer: Signer, address: string, param
   if (!provider) throw new Error("No provider");
   if ((await provider.getCode(address)) === "0x") throw new Error("The token was not deployed at the expected address.");
   const c = new Contract(address, ERC20_ABI, provider);
-  const [name, symbol, supply, balance] = await Promise.all([c.name(), c.symbol(), c.totalSupply(), c.balanceOf(await signer.getAddress())]);
-  const expected = params.supplyTokens * 10n ** 18n;
-  if (name !== params.name || symbol !== params.symbol || supply !== expected || balance !== expected) {
+  const [name, symbol, decimals, supply, balance] = await Promise.all([c.name(), c.symbol(), c.decimals(), c.totalSupply(), c.balanceOf(await signer.getAddress())]);
+  const expected = params.supplyTokens * 10n ** BigInt(params.decimals);
+  if (name !== params.name || symbol !== params.symbol || Number(decimals) !== params.decimals || supply !== expected || balance !== expected) {
     throw new Error("The deployed token does not match the form. Do not use it.");
   }
 }

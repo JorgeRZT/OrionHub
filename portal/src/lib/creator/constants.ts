@@ -52,5 +52,20 @@ export const ADDRESSES = {
 export const FEE = 3000;
 export const TICK_SPACING = 60;
 export const MAX_SUPPLY_TOKENS = 1_000_000_000_000_000n;
+export const MAX_DECIMALS = 18;
 export const MAX_NAME_LENGTH = 64;
 export const MAX_SYMBOL_LENGTH = 16;
+
+/** Swap-only contracts on Base (checked against the chain: see test/swap-fork.test.ts). */
+export const SWAP_ADDRESSES = {
+  uniswapV3: {
+    swapRouter: "0x2626664c2603336E57B271c5C0b26F421741e481",
+    quoter: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
+    factory: "0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
+  },
+  uniswapV4: {
+    universalRouter: "0x6fF5693b99212Da76ad316178A184AB56D299b43",
+    quoter: "0x0d5e0f971ed27fbff6c2837bf31316121532048d",
+    stateView: "0xA3c0c9b65baD0b08107Aa264b0f3dB444b867A71",
+  },
+} as const;

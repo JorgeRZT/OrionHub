@@ -42,11 +42,11 @@ Solidity contracts, a React website and the whitepaper, all in one repository.
 |---|---|
 | **`OrionToken`** | Fixed supply (1,000,000,000), minted once to the allocation contracts. **No owner, no mint, no burn, no upgrade, no pause or tax**: the supply cannot be inflated or altered, and tests enforce it |
 | **`OrionLauncher`** | One-shot contract that holds the pool's ORION and opens the Aerodrome pool with the founder's USDC. The LP tokens go to the founder and are **not locked** |
-| **`CreatorToken`** | The token the website's Token Creator deploys: fixed supply, minted once to the creator, no owner or any other power |
+| **`CreatorToken`** | The token the website's Token Creator deploys: chosen supply and decimals, minted once to the creator, no owner or any other power |
 | **`OrionRewardsVesting`** | OpenZeppelin vesting wallet with a slow-start schedule for the rewards bucket (5/20/25/30/20% by year) |
 | **`OrionSpread`** | Splits an amount equally between up to 300 wallets in one transaction. Non-custodial, no owner, no fee. **Live on Base** |
 | **`OpsaleToken`** | OPSALE announcement token (1,000,000 supply, 0 decimals) |
-| **Website** | Landing page, live pool card (reserves, price, supply check), Orion Spread tool, **Token Creator and Market Maker**, whitepaper |
+| **Website** | Landing page, live pool card (reserves, price, supply check), Orion Spread tool, **Token Creator**, **Market Maker** and **Swap** pages, whitepaper |
 | **Documents** | Whitepaper v0.2, master project document, [launch and tokenomics](docs/AERODROME-LAUNCH.md) |
 
 Live contract: **`OrionSpread`** on Base,
@@ -114,7 +114,7 @@ the contracts). See [`docs/TESTING.md`](docs/TESTING.md).
 | [Deployment](docs/DEPLOYMENT.md) | Addresses, deploying contracts and the site, pre-launch checklist |
 | [Testing](docs/TESTING.md) | Test layers and how to run them |
 | [Orion Spread](docs/ORION-SPREAD.md) | Using the tool, contract API, cost, caveats |
-| [Token Creator and Market Maker](docs/TOKEN-CREATOR.md) | Deploy a token and open its pool on Aerodrome or Uniswap v2/v3/v4, with optional burn |
+| [Token Creator, Market Maker and Swap](docs/TOKEN-CREATOR.md) | Deploy a token, open its pool on Aerodrome or Uniswap v2/v3/v4 with optional burn, and swap it |
 | [Security policy](SECURITY.md) | Reporting, scope, known limitations |
 | [Contributing](CONTRIBUTING.md) | Setup and rules |
 

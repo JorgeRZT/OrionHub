@@ -119,6 +119,18 @@ describe("content integrity", () => {
   });
 });
 
+describe("products section layout", () => {
+  it("shows the products in two rows: three above and the rest below", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
+    expect(css).toMatch(/\.g-products \{ grid-template-columns: repeat\(6, 1fr\); \}/);
+    expect(css).toMatch(/\.g-products > \.tile \{ grid-column: span 2; \}/); // 3 per row
+    expect(css).toMatch(/\.g-products > \.tile:nth-child\(n\+4\) \{ grid-column: span 3; \}/); // 2 wider cards below
+    expect(PRODUCTS).toHaveLength(5);
+  });
+});
+
 describe("Orion Spread", () => {
   it("is part of the product family, before the Swap option", () => {
     const names = PRODUCTS.map((p) => p.name);

@@ -24,9 +24,9 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => fork?.stop());
 
-async function newToken(name: string, symbol: string, supply: string) {
+async function newToken(name: string, symbol: string, supply: string, decimals = "18") {
   const signer = wallet(provider);
-  const v = validateToken({ name, symbol, supply });
+  const v = validateToken({ name, symbol, supply, decimals });
   if (!v.ok) throw new Error("invalid");
   const d = await deployToken(signer, v.value);
   await d.tx.wait();
@@ -56,6 +56,14 @@ describe.skipIf(!RPC)("Token Creator on a Base fork", () => {
     expect(await t.balanceOf(await signer.getAddress())).toBe(params.supplyTokens * 10n ** 18n);
   });
 
+  it("deploys the form defaults: 469,000,000,000 tokens with 12 decimals", async () => {
+    const { signer, token } = await newToken("Default Token", "DFT", "469000000000", "12");
+    const t = new Contract(token, ERC20_ABI, provider);
+    expect(await t.decimals()).toBe(12n);
+    expect(await t.totalSupply()).toBe(469_000_000_000n * 10n ** 12n);
+    expect(await t.balanceOf(await signer.getAddress())).toBe(469_000_000_000n * 10n ** 12n);
+  });
+
   it("two tokens with the same name get different addresses (random salt)", async () => {
     const a = await newToken("Same", "SAME", "10");
     const b = await newToken("Same", "SAME", "10");
@@ -72,10 +80,10 @@ for (const dex of ["aerodrome", "uniswap-v2", "uniswap-v3", "uniswap-v4"] as Dex
 describe.skipIf(!RPC)("Market Maker on a Base fork", () => {
   for (const c of CASES) {
     it(`${c.dex} with ${c.quote}, ${c.burn ? "burned" : "kept"}`, async () => {
-      const { signer, token } = await newToken(`MM ${c.dex}`, "MM", "1000000000");
+      const { signer, token } = await newToken(`MM ${c.dex}`, "MM", "1000000000", "12");
       const account = await signer.getAddress();
       const quoteAmount = c.quote === "USDC" ? parseUnits("50", 6) : parseEther("0.02");
-      const tokenAmount = parseUnits("10000000", 18); // 1% of the supply
+      const tokenAmount = parseUnits("10000000", 12); // 1% of the supply, with the new default of 12 decimals
       if (c.quote === "USDC") await setUsdcBalance(provider, TOKENS.usdc, account, quoteAmount);
 
       const req: MarketRequest = { dex: c.dex, token, quote: c.quote, quoteAmount, tokenAmount, burn: c.burn, account };
