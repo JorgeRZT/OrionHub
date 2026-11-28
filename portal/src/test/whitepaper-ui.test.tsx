@@ -1,15 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LOCAL } from "../lib/chains";
 import type { AppConfig } from "../lib/config";
 import App from "../App";
 import { WHITEPAPER } from "../content";
 
-vi.mock("../hooks/useLeaderboard", () => ({
-  useLeaderboard: () => ({ buyers: [], loading: false, ready: true }),
-}));
 
-const config: AppConfig = { chain: LOCAL, rpcUrl: "http://127.0.0.1:8545", fromBlock: 0 };
+const config: AppConfig = { chain: LOCAL, rpcUrl: "http://127.0.0.1:8545" };
 const page = () => render(<App config={config} pollMs={0} />);
 
 describe("whitepaper on the website", () => {

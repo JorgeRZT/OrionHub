@@ -23,13 +23,14 @@ export function Footer({ contractUrl, route, onNavigate }: { contractUrl?: strin
               <RouteLink key={l.id} href={route === "home" ? `#${l.id}` : `/#${l.id}`} onNavigate={onNavigate}>{l.label}</RouteLink>
             ))}
             {g.title === "Project" && <RouteLink href="/spread" onNavigate={onNavigate}>Orion Spread (app)</RouteLink>}
+            {g.title === "Project" && <RouteLink href="/token-creator" onNavigate={onNavigate}>Token Creator & Market Maker (app)</RouteLink>}
           </nav>
         ))}
         <div>
           <h4>Verify</h4>
           <a href={WHITEPAPER.href} target="_blank" rel="noopener noreferrer">Whitepaper (PDF)</a>
           {contractUrl ? (
-            <a href={contractUrl} target="_blank" rel="noreferrer">Presale contract</a>
+            <a href={contractUrl} target="_blank" rel="noreferrer">ORION token (explorer)</a>
           ) : (
             <span className="muted small">Contract links appear once deployed</span>
           )}
@@ -42,7 +43,7 @@ export function Footer({ contractUrl, route, onNavigate }: { contractUrl?: strin
         <p>
           This website is informational and is not financial, legal or tax advice, nor an offer in any jurisdiction
           where it would be unlawful. Crypto-assets are volatile and you may lose everything you put in. The
-          tokenomics shown are proposals. The contracts have not been independently audited yet.
+          tokenomics shown are proposals. The opening liquidity is very small and is not locked. The contracts have not been independently audited yet.
         </p>
         <p>© {new Date().getFullYear()} ORION. All rights reserved.</p>
       </div>

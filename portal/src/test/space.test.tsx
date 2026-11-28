@@ -1,18 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LOCAL } from "../lib/chains";
 import type { AppConfig } from "../lib/config";
 import App from "../App";
 import { ORION_LINES, ORION_STARS } from "../components/site/OrionConstellation";
 import { STAR_LAYERS, starTile } from "../components/site/StarField";
 
-vi.mock("../hooks/useLeaderboard", () => ({
-  useLeaderboard: () => ({ buyers: [], loading: false, ready: true }),
-}));
 
-const config: AppConfig = { chain: LOCAL, rpcUrl: "http://127.0.0.1:8545", fromBlock: 0 };
+const config: AppConfig = { chain: LOCAL, rpcUrl: "http://127.0.0.1:8545" };
 
 describe("starfield", () => {
   it("is decorative: hidden from assistive technology and non-interactive", () => {
@@ -81,7 +78,7 @@ describe("exploration copy", () => {
   it("uses exploration-themed section labels without renaming the headings", () => {
     const { container } = render(<App config={config} pollMs={0} />);
     const labels = [...container.querySelectorAll(".eyebrow")].map((e) => e.textContent);
-    for (const l of ["Launch window", "Star chart", "Star systems", "Flight sequence", "Flight plan", "Open telemetry", "Mission control"]) {
+    for (const l of ["The launch", "Star chart", "Star systems", "Flight sequence", "Flight plan", "Open telemetry", "Mission control"]) {
       expect(labels, l).toContain(l);
     }
   });

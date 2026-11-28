@@ -1,16 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { JsonRpcProvider } from "ethers";
 import type { AppConfig } from "./lib/config";
-import { isConfigured } from "./lib/config";
 import { useWallet } from "./hooks/useWallet";
-import { usePresale } from "./hooks/usePresale";
+import { usePool } from "./hooks/usePool";
 import { ConnectButton } from "./components/ConnectButton";
-import { StatusCard } from "./components/StatusCard";
-import { ActionPanel, type Actions } from "./components/ActionPanel";
-import { Transparency } from "./components/Transparency";
-import { Terms } from "./components/Terms";
-import { Leaderboard } from "./components/Leaderboard";
-import { useLeaderboard } from "./hooks/useLeaderboard";
+import { PoolCard } from "./components/PoolCard";
 import { Header } from "./components/site/Header";
 import { Hero } from "./components/site/Hero";
 import { Ticker } from "./components/site/Ticker";
@@ -20,12 +14,12 @@ import {
   Decisions, Faq, Governance, HowItWorks, Liquidity, Products, Roadmap, Security, Tokenomics, TransparencySection,
   Vision, WhitepaperCard,
 } from "./components/site/Sections";
-import * as presaleApi from "./lib/presale";
-import { describeError, isUserRejection } from "./lib/errors";
+import { explorerAddressUrl } from "./lib/chains";
 import type { Eip1193Provider } from "./lib/wallet";
-import { explorerAddressUrl, explorerTxUrl } from "./lib/chains";
 import { useRoute } from "./lib/route";
 import { SpreadPage } from "./components/spread/SpreadPage";
+import { CreatorPage } from "./components/creator/CreatorPage";
+import { LAUNCH } from "./content";
 
 interface Props {
   config: AppConfig;
@@ -39,7 +33,7 @@ export default function App({ config, ethereum, pollMs }: Props) {
   const { route, navigate } = useRoute();
 
   useEffect(() => {
-    document.title = route === "spread" ? "Orion Spread — ORION" : "ORION — Presale";
+    document.title = route === "spread" ? "Orion Spread — ORION" : route === "creator" ? "Token Creator & Market Maker — ORION" : "ORION — Verifiable rules, useful apps";
   }, [route]);
   const publicProvider = useMemo(
     () => (config.rpcUrl ? new JsonRpcProvider(config.rpcUrl, config.chain.id, { staticNetwork: true }) : undefined),
@@ -48,56 +42,7 @@ export default function App({ config, ethereum, pollMs }: Props) {
 
   const onRightChain = Boolean(wallet.account) && !wallet.wrongNetwork;
   const readProvider = onRightChain && wallet.provider ? wallet.provider : publicProvider;
-  const { snapshot, error, refresh } = usePresale(
-    readProvider,
-    config.presale,
-    onRightChain ? wallet.account : undefined,
-    pollMs,
-  );
-
-  const board = useLeaderboard(
-    readProvider,
-    config.presale,
-    config.fromBlock,
-    snapshot ? `${snapshot.raised}-${snapshot.state}` : "none",
-  );
-
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string; href?: string }>();
-
-  const run = useCallback(
-    async (label: string, send: (signer: Awaited<ReturnType<typeof wallet.getSigner>>) => Promise<{ hash: string; wait(): Promise<unknown> }>) => {
-      setBusy(true);
-      setNotice(undefined);
-      try {
-        const signer = await wallet.getSigner();
-        const tx = await send(signer);
-        setNotice({ kind: "ok", text: `${label}: transaction sent, waiting for confirmation…`, href: explorerTxUrl(config.chain, tx.hash) });
-        await tx.wait();
-        setNotice({ kind: "ok", text: `${label}: confirmed.`, href: explorerTxUrl(config.chain, tx.hash) });
-        await refresh();
-      } catch (e) {
-        setNotice({ kind: "err", text: isUserRejection(e) ? "Cancelled in wallet." : describeError(e) });
-      } finally {
-        setBusy(false);
-      }
-    },
-    [wallet, config.chain, refresh],
-  );
-
-  const actions: Actions = useMemo(
-    () => ({
-      approve: (amount) => run("Approve USDC", (s) => presaleApi.approveUsdc(s, snapshot!.usdc, snapshot!.presale, amount)),
-      contribute: (amount) => run("Contribution", (s) => presaleApi.contribute(s, snapshot!.presale, amount)),
-      withdraw: () => run("Withdrawal", (s) => presaleApi.withdrawContribution(s, snapshot!.presale)),
-      refund: () => run("Refund", (s) => presaleApi.refund(s, snapshot!.presale)),
-      claim: () => run("Claim", (s) => presaleApi.claim(s, snapshot!.presale)),
-      finalize: () => run("Finalisation", (s) => presaleApi.finalizePresale(s, snapshot!.presale)),
-    }),
-    [run, snapshot],
-  );
-
-  const configured = isConfigured(config);
+  const pool = usePool(readProvider, config.orion, config.usdc, config.pool, pollMs);
 
   return (
     <div className="site">
@@ -109,56 +54,30 @@ export default function App({ config, ethereum, pollMs }: Props) {
       <main>
         {route === "spread" ? (
           <SpreadPage config={config} wallet={wallet} />
+        ) : route === "creator" ? (
+          <CreatorPage config={config} wallet={wallet} />
         ) : (
         <>
         <Hero />
         <Ticker />
 
-        <section className="section presale" id="presale" aria-labelledby="presale-title">
+        <section className="section launch" id="launch" aria-labelledby="launch-title">
           <div className="container">
             <div className="section-head">
-              <span className="eyebrow">Launch window</span>
-              <h2 id="presale-title">Join the ORION presale</h2>
+              <span className="eyebrow">The launch</span>
+              <h2 id="launch-title">No presale. A small market, opened in public.</h2>
               <p className="lead">
-                Contribute USDC on {config.chain.name}. Withdraw any time while it is live. If the minimum is not met,
-                everything is refundable.
+                ORION sells nothing and raises no money. The founder opens one {LAUNCH.exchange} pool on {config.chain.name} with
+                about {LAUNCH.usdc} USDC of their own and 1% of the supply, and the rest unlocks slowly through public
+                vesting contracts.
               </p>
             </div>
-
-            {wallet.error && <p className="banner error" role="alert">{wallet.error}</p>}
-            {wallet.wrongNetwork && (
-              <p className="banner warning" role="status">
-                Your wallet is on the wrong network. Switch to {config.chain.name} to take part.
-              </p>
-            )}
-            {!configured && (
-              <p className="banner error" role="alert">The presale contract address is not configured.</p>
-            )}
-            {error && <p className="banner error" role="alert">{error}</p>}
-            {notice && (
-              <p className={`banner ${notice.kind === "ok" ? "ok" : "error"}`} role="status" data-testid="notice">
-                {notice.text} {notice.href && <a href={notice.href} target="_blank" rel="noreferrer">View</a>}
-              </p>
-            )}
-
-            {snapshot ? (
-              <div className="presale-grid">
-                <StatusCard s={snapshot} />
-                <ActionPanel snapshot={snapshot} connected={onRightChain} busy={busy} actions={actions} />
-              </div>
-            ) : (
-              configured && !error && <div className="skeleton" aria-busy="true">Loading presale…</div>
-            )}
-            {snapshot && (
-              <Leaderboard
-                {...board}
-                raised={snapshot.raised}
-                priceUsdcPerOrion={snapshot.priceUsdcPerOrion}
-                chain={config.chain}
-                account={onRightChain ? wallet.account : undefined}
-              />
-            )}
-            <Terms />
+            <div className="banner warning" role="note">
+              <strong>Read this first.</strong> The pool is tiny (about {LAUNCH.usdc} USD), so the price moves a lot with
+              every trade, and the founder holds its LP tokens, so the liquidity is <strong>not locked</strong> and could
+              be removed. Nothing here is financial advice or a promise of returns. You can lose everything you spend.
+            </div>
+            <PoolCard state={pool} chain={config.chain} orion={config.orion} usdc={config.usdc} />
           </div>
         </section>
 
@@ -169,18 +88,7 @@ export default function App({ config, ethereum, pollMs }: Props) {
         <Liquidity />
         <Governance />
         <Roadmap />
-        <TransparencySection
-          live={
-            snapshot ? (
-              <Transparency s={snapshot} chain={config.chain} />
-            ) : (
-              <div className="card live-card">
-                <h3>Live on-chain data</h3>
-                <p className="muted">Contract addresses, presale totals and the locked position appear here once the presale contract is live.</p>
-              </div>
-            )
-          }
-        />
+        <TransparencySection />
         <Security />
         <Decisions />
         <WhitepaperCard />
@@ -189,7 +97,7 @@ export default function App({ config, ethereum, pollMs }: Props) {
         )}
       </main>
 
-      <Footer route={route} onNavigate={navigate} contractUrl={config.presale ? explorerAddressUrl(config.chain, config.presale) : undefined} />
+      <Footer route={route} onNavigate={navigate} contractUrl={config.orion ? explorerAddressUrl(config.chain, config.orion) : undefined} />
     </div>
   );
 }

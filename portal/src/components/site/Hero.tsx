@@ -7,7 +7,7 @@ export function Hero() {
       <div className="planet" aria-hidden="true" />
       <div className="container hero-grid">
         <div>
-          <span className="eyebrow">Presale on Base · Navigate by what you can verify</span>
+          <span className="eyebrow">Launching on Base · Navigate by what you can verify</span>
           <h1 id="hero-title">
             Rules you can <span className="grad">verify</span>.<br />
             Apps you can <span className="grad">use</span>.
@@ -17,22 +17,22 @@ export function Hero() {
             limited privileges and a community that gradually takes the wheel.
           </p>
           <div className="cta-row">
-            <a className="btn primary lg" href="#presale">Join the presale</a>
+            <a className="btn primary lg" href="#launch">See the launch</a>
             <a className="btn ghost lg" href="#vision">Read the idea</a>
             <a className="btn ghost lg" href={WHITEPAPER.href} target="_blank" rel="noopener noreferrer">Whitepaper (PDF)</a>
           </div>
           <ul className="hero-points">
-            <li>Refundable until it ends</li>
+            <li>No presale</li>
             <li>Fixed supply</li>
-            <li>Liquidity locked by code</li>
+            <li>Vesting by contract</li>
           </ul>
         </div>
 
         <div className="hero-art" aria-hidden="false">
           <div className="halo" aria-hidden="true" />
           <OrionConstellation />
-          <div className="chip c1"><i />Locked liquidity</div>
-          <div className="chip c2"><i />Refundable</div>
+          <div className="chip c1"><i />Fixed supply</div>
+          <div className="chip c2"><i />Open source</div>
           <div className="chip c3"><i />Built on Base</div>
         </div>
       </div>

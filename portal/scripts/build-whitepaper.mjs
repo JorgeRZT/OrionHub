@@ -1,4 +1,4 @@
-// Builds public/whitepaper.pdf from ../ORION_Whitepaper_v0.1.md using Chrome's print-to-PDF.
+// Builds public/whitepaper.pdf from ../ORION_Whitepaper_v0.2.md using Chrome's print-to-PDF.
 // Usage: npm run whitepaper   (set CHROME_PATH if Chrome is not in a standard location)
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync, statSync, rmSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { Marked } from "marked";
 
 const root = resolve(import.meta.dirname, "..");
-const source = resolve(root, "../ORION_Whitepaper_v0.1.md");
+const source = resolve(root, "../ORION_Whitepaper_v0.2.md");
 const output = resolve(root, "public/whitepaper.pdf");
 
 export function slug(text) {
@@ -41,7 +41,7 @@ export function renderBody(markdown) {
 
 const CSS = `
 @page { size: A4; margin: 22mm 20mm 24mm 20mm;
-  @bottom-left { content: "ORION Whitepaper v0.1 · Draft"; font: 8pt system-ui, sans-serif; color: #8a90a6; }
+  @bottom-left { content: "ORION Whitepaper v0.2 · Draft"; font: 8pt system-ui, sans-serif; color: #8a90a6; }
   @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #8a90a6; } }
 @page :first { margin: 0; @bottom-left { content: ""; } @bottom-right { content: ""; } }
 * { box-sizing: border-box; }
@@ -80,7 +80,7 @@ export function buildHtml(markdown) {
   // The metadata table has an empty header row: drop it. Wrap the rest of the first page so it keeps its margins.
   body = body.replace(/<thead>\s*<tr>\s*<th>\s*<\/th>\s*<th>\s*<\/th>\s*<\/tr>\s*<\/thead>/, "");
   body = body.replace(/(<\/div>)(\s*<table>[\s\S]*?)(<h2 id="contents">)/, '$1<div class="front">$2</div>$3');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ORION Whitepaper v0.1</title><style>${CSS}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ORION Whitepaper v0.2</title><style>${CSS}</style></head><body>${body}</body></html>`;
 }
 
 function findChrome() {

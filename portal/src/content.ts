@@ -2,7 +2,7 @@
 
 /** Header navigation. Kept short on purpose; every section is also listed in the footer. */
 export const NAV = [
-  { id: "presale", label: "Presale" },
+  { id: "launch", label: "Launch" },
   { id: "tokenomics", label: "Tokenomics" },
   { id: "roadmap", label: "Roadmap" },
   { id: "transparency", label: "Transparency" },
@@ -14,7 +14,7 @@ export const FOOTER_GROUPS = [
     links: [
       { id: "vision", label: "Vision" },
       { id: "products", label: "Products" },
-      { id: "how", label: "How the presale works" },
+      { id: "how", label: "How the launch works" },
       { id: "tokenomics", label: "Tokenomics" },
       { id: "roadmap", label: "Roadmap" },
       { id: "faq", label: "FAQ" },
@@ -23,7 +23,7 @@ export const FOOTER_GROUPS = [
   {
     title: "Trust",
     links: [
-      { id: "liquidity", label: "Genesis liquidity" },
+      { id: "liquidity", label: "Initial liquidity" },
       { id: "governance", label: "Governance" },
       { id: "transparency", label: "Transparency" },
       { id: "security", label: "Security & assurance" },
@@ -35,11 +35,11 @@ export const FOOTER_GROUPS = [
 export const TICKER = [
   "Navigate by what you can verify",
   "Fixed supply",
-  "Refundable presale",
-  "Liquidity locked by code",
-  "Permissionless finalisation",
+  "No presale",
+  "Opens on Aerodrome",
   "Built on Base",
   "No hidden mint",
+  "Vesting enforced by contracts",
   "Community-governed over time",
 ];
 
@@ -69,9 +69,10 @@ export const PRODUCTS: { name: string; tag: string; text: string; status: Produc
   },
   {
     name: "Orion Launch",
-    tag: "Safer token launches",
-    text: "A launchpad with verifiable protections: constrained supply, disclosed vesting and locked liquidity by default.",
-    status: "Concept",
+    tag: "Token Creator & Market Maker",
+    text: "Deploy a plain fixed-supply token from your wallet and open its pool on Aerodrome or Uniswap v2, v3 or v4, optionally burning the liquidity position. No fee from ORION, no custody, no admin.",
+    status: "In development",
+    href: "/token-creator",
   },
   {
     name: "Orion Spread",
@@ -88,12 +89,22 @@ export const PRODUCTS: { name: string; tag: string; text: string; status: Produc
   },
 ];
 
+/** The opening of the market, step by step. There is no sale: nobody is asked to send money to the project. */
 export const STEPS = [
-  { title: "Contribute USDC", text: "Connect MetaMask on Base and contribute within the per-wallet limits. Your contribution is held by the contract." },
-  { title: "Change your mind? Withdraw", text: "While the sale is live you can take your full contribution back at any time." },
-  { title: "The sale ends", text: "If the minimum target is met, the sale can be finalised. If not, everyone can get a full refund, with no fee and no deadline." },
-  { title: "Liquidity gets locked", text: "Anyone can finalise. The contract creates the ORION/USDC pool and hands the position to a locker that cannot release it." },
-  { title: "Claim your ORION", text: "After finalisation each contributor claims exactly the ORION they bought at the presale price." },
+  { title: "Deploy the token and the vesting contracts", text: "The whole supply is minted once, straight into the launcher and the vesting contracts. No personal wallet ever holds ORION." },
+  { title: "The founder opens the pool", text: "With one call the launcher creates the ORION/USDC pool on Aerodrome and fills it with the founder's USDC (about 50 USD) and 1% of the supply." },
+  { title: "The launcher is left empty", text: "It can be used only once and keeps nothing. The founder receives the pool's LP tokens, which are not locked in this first stage." },
+  { title: "Anyone can trade", text: "From then on anybody can buy or sell ORION in the pool. The project sells nothing and promises nothing in exchange for money." },
+  { title: "The rest unlocks slowly, in public", text: "Rewards, treasury, team and the liquidity reserve are released by vesting contracts, on schedules anyone can read on-chain." },
+];
+
+/** What a pool holding about 50 USDC does to the price. Exact arithmetic for x*y=k, ignoring the 0.3% fee. */
+export const POOL_EXAMPLES = [
+  { action: "Buy with 1 USDC", effect: "Price x1.04", received: "0.0196% of the supply" },
+  { action: "Buy with 5 USDC", effect: "Price x1.21", received: "0.0909% of the supply" },
+  { action: "Buy with 20 USDC", effect: "Price x1.96", received: "0.2857% of the supply" },
+  { action: "Buy with 50 USDC", effect: "Price x4.00", received: "0.5000% of the supply" },
+  { action: "Sell 1,000,000 ORION (10% of the pool's ORION)", effect: "Price -17%", received: "" },
 ];
 
 export interface Allocation {
@@ -103,19 +114,18 @@ export interface Allocation {
   note: string;
 }
 
-/** PROPOSED allocation from the tokenomics spec. Not approved. */
+/** PROPOSED allocation (docs/AERODROME-LAUNCH.md). Not approved. */
 export const ALLOCATION: Allocation[] = [
-  { name: "Community rewards", percent: 25, color: "#5cff8f", note: "Emitted over 4 years to Ads / Links participants" },
-  { name: "Team & development", percent: 20, color: "#8b7bff", note: "12-month cliff, then 3-year linear vesting" },
-  { name: "Presale", percent: 15, color: "#ffd166", note: "Sold at a fixed price in USDC" },
-  { name: "Community treasury", percent: 15, color: "#4cc9f0", note: "6-month cliff, then 3-year linear vesting" },
-  { name: "Ecosystem & partners", percent: 15, color: "#ff7eb6", note: "24-month linear vesting" },
-  { name: "Genesis liquidity", percent: 10, color: "#f4f4f8", note: "Locked permanently in the pool (ceiling)" },
+  { name: "Community rewards", percent: 50, color: "#5cff8f", note: "Slow start over 5 years (5/20/25/30/20% by year), paid for validated activity" },
+  { name: "Community treasury & ecosystem", percent: 25, color: "#4cc9f0", note: "12-month cliff, then 4-year linear vesting" },
+  { name: "Team & development", percent: 15, color: "#8b7bff", note: "12-month cliff, then 4-year linear vesting" },
+  { name: "Liquidity reserve", percent: 9, color: "#ffd166", note: "Linear over 3 years, meant to deepen the pool" },
+  { name: "Opening pool", percent: 1, color: "#f4f4f8", note: "Paired with the founder's USDC on Aerodrome (not locked)" },
 ];
 
 export const ROADMAP = [
   { phase: "Phase 1", title: "Foundations", items: ["Final tokenomics", "Legal review (Spain / EU)", "Independent security audit"], state: "now" },
-  { phase: "Phase 2", title: "Presale & community", items: ["Refundable presale on Base", "Genesis liquidity locked", "Public treasury reporting"], state: "next" },
+  { phase: "Phase 2", title: "Launch & community", items: ["Token and vesting deployed on Base", "ORION/USDC pool opened on Aerodrome", "Public reporting of liquidity and vesting"], state: "next" },
   { phase: "Phase 3", title: "First product", items: ["Ship one product with real demand", "Rewards funded by real activity", "Anti-fraud controls"], state: "later" },
   { phase: "Phase 4", title: "Community governance", items: ["Proposals and voting", "Timelocked execution", "Reviewed governance contracts"], state: "later" },
 ] as const;
@@ -123,14 +133,16 @@ export const ROADMAP = [
 export const TRUST_YES = [
   "Fixed supply: the whole supply is minted once at deployment",
   "No owner, mint, burn, pause, blacklist or transfer tax in the token",
-  "Presale state is derived from time and totals: no admin switch",
-  "Finalisation is callable by anyone and takes no parameters",
-  "Genesis liquidity sits in a locker with no withdraw function",
-  "Treasury, vesting and allocations published before the sale",
+  "No personal wallet holds ORION at launch: it is minted straight into contracts",
+  "Vesting schedules are enforced by public contracts, not by promises",
+  "The rewards bucket cannot release faster than its slow-start schedule",
+  "The launcher opens the pool only once and keeps nothing afterwards",
 ];
 
 export const TRUST_NO = [
-  "Locked liquidity does not guarantee a price or protect against selling",
+  "The opening liquidity is not locked: the founder holds the LP tokens and could remove it",
+  "The pool is tiny (about 50 USD), so the price is easy to move",
+  "The founder controls the vesting contracts that hold about 99% of the supply at launch",
   "Verified source code is not an independent audit",
   "Smart contracts can contain bugs; markets can fall to zero",
   "Nothing here is financial advice or a promise of returns",
@@ -139,31 +151,39 @@ export const TRUST_NO = [
 export const FAQ = [
   {
     q: "What is ORION?",
-    a: "ORION is the planned common token of a family of useful apps on Base: advertising, short links, token launches and more. The presale is the first step. Products come later, one at a time.",
+    a: "ORION is the planned common token of a family of useful apps on Base: advertising, short links, token launches and more. The token comes first, with a very small market. Products come later, one at a time.",
   },
   {
-    q: "Can I get my money back?",
-    a: "Yes. While the presale is live you can leave at any moment and get 100% of the USDC you deposited back, with no fee and no penalty: one click on \"Withdraw contribution\". If the presale fails (the minimum target is not reached, or finalisation stays blocked for the whole emergency window after the end, proposed at one year), every contributor can also refund in full, with no fee and no deadline. The one case where you cannot exit is a presale that has ended successfully: at that point the funds have already been used to create the locked liquidity, and you receive your ORION instead.",
+    q: "Is there a presale?",
+    a: "No. The project sells nothing and raises no money. The founder puts about 50 USD of USDC and 1% of the supply into a pool on Aerodrome, and anyone who wants ORION can buy it there like any other token.",
   },
   {
-    q: "What stops the team from taking the liquidity?",
-    a: "The Genesis liquidity position is held by a locker contract with no function to withdraw it, and finalisation is public and takes no parameters. You can verify this in the open-source contracts. It does not protect the price of ORION.",
+    q: "Is the liquidity locked?",
+    a: "Not in this first stage. The founder holds the pool's LP tokens and could remove the liquidity at any time. A lock may come later, announced in advance. Treat the liquidity as revocable until then.",
+  },
+  {
+    q: "Why is the pool so small?",
+    a: "Because it is funded with the founder's own money, with no outside capital. With about 50 USD on each side, small trades move the price a lot, so any price you see says little about value. This is a real risk for anyone who trades.",
+  },
+  {
+    q: "Who controls the supply?",
+    a: "The token has no owner and no way to mint more. But at launch about 99% of the supply sits in vesting contracts whose beneficiary is the founder. Vesting limits how fast it can reach the market, not who decides. The addresses are published.",
   },
   {
     q: "Is the contract audited?",
-    a: "Not yet. An independent audit is a precondition for mainnet. This page will link to the report once it exists.",
+    a: "Not yet. An independent audit is a precondition for anything larger than a test of the idea. This page will link to the report once it exists.",
   },
   {
     q: "Which wallet and network do I need?",
-    a: "MetaMask (or a compatible wallet) on the Base network, plus USDC on Base. The site can add or switch the network for you.",
+    a: "MetaMask (or a compatible wallet) on the Base network, plus USDC or ETH on Base to trade on Aerodrome. The site can add or switch the network for you.",
   },
   {
     q: "Are the tokenomics final?",
-    a: "No. The allocation shown on this page is a proposal. Final numbers will be published and frozen before the presale opens.",
+    a: "No. The allocation shown on this page is a proposal. The numbers are fixed at deployment and cannot be changed afterwards, so they will be published before that.",
   },
   {
-    q: "Who can take part?",
-    a: "Eligibility depends on your jurisdiction and is being reviewed with legal counsel for Spain and the EU. Do not contribute if crypto-asset offerings are restricted where you live.",
+    q: "Is it legal where I live?",
+    a: "We do not know for every country. The legal classification of the token in Spain and the EU has not been reviewed. Do not trade ORION if crypto-asset trading is restricted where you live.",
   },
 ];
 
@@ -185,33 +205,24 @@ export const TOKEN_FACTS = [
 ];
 
 export const VESTING = [
-  { bucket: "Presale", schedule: "Claimable by buyers after finalisation, no deadline" },
-  { bucket: "Genesis liquidity", schedule: "Locked permanently in the pool position" },
-  { bucket: "Community rewards", schedule: "Linear over 4 years" },
-  { bucket: "Community treasury", schedule: "6-month cliff, then linear over 3 years" },
-  { bucket: "Team & development", schedule: "12-month cliff, then linear over 3 years" },
-  { bucket: "Ecosystem & partners", schedule: "Linear over 2 years" },
+  { bucket: "Opening pool", schedule: "In the Aerodrome pool from the first transaction" },
+  { bucket: "Liquidity reserve", schedule: "Linear over 3 years from launch" },
+  { bucket: "Community rewards", schedule: "5%, 20%, 25%, 30%, 20% of the bucket in years 1 to 5" },
+  { bucket: "Community treasury & ecosystem", schedule: "12-month cliff, then linear over 4 years" },
+  { bucket: "Team & development", schedule: "12-month cliff, then linear over 4 years" },
 ];
 
-export const PRESALE_STATES = [
-  { name: "Pending", text: "Before the start time. Nothing can be contributed." },
-  { name: "Active", text: "Contributions open. Full withdrawals allowed." },
-  { name: "Finalizable", text: "Ended with the minimum met. Anyone can finalise." },
-  { name: "Finalized", text: "Liquidity locked. Buyers can claim ORION." },
-  { name: "Failed", text: "Minimum missed, or not finalised within the emergency window. Full refunds." },
-];
-
-export const LIQUIDITY_FLOW = [
-  "Permissionless finalisation is triggered by anyone.",
-  "The agreed share of the USDC raised and the matching ORION create the Genesis pool position.",
-  "The position is handed to a locker contract that has no withdraw function.",
-  "Pool and position identifiers are published on this page.",
-  "Any future liquidity uses separate, separately funded positions that cannot touch the Genesis one.",
+export const LIQUIDITY_FACTS = [
+  "One Aerodrome volatile pool, ORION against USDC, 0.3% trading fee.",
+  "Opened once by the launcher with the founder's USDC (about 50 USD) and 10,000,000 ORION (1% of the supply).",
+  "The opening price is the USDC divided by the ORION: about 0.000005 USDC per ORION.",
+  "The founder receives the LP tokens. They are not locked, not burned and not held by a contract in this stage.",
+  "Adding liquidity later needs USDC paired with ORION from the liquidity reserve. A lock is an option for a later, announced stage.",
 ];
 
 export const LIQUIDITY_NOT = [
   "Does not guarantee the token price",
-  "Does not prevent holders from selling",
+  "Does not prevent holders, including the founder, from selling",
   "Does not prevent volatility or a price collapse",
   "Does not guarantee trading volume or market depth",
   "Does not remove smart-contract or external-protocol risk",
@@ -225,7 +236,7 @@ export const GOVERNANCE_PHASES = [
       "Founding team coordinates development and delivery",
       "Treasury in a multisig (3-of-5 proposed, signers to be announced)",
       "Public reporting of balances, material movements and progress",
-      "Operational funds kept separate from user and presale funds",
+      "Operational funds kept separate from user funds",
     ],
   },
   {
@@ -263,18 +274,17 @@ export const PUBLISHED_ITEMS = [
   "Network and deployment transaction",
   "Total supply (read live from the token contract) and distribution wallets",
   "A statement of the supply guarantees and how to verify them",
-  "Presale target, cap, status and final outcome",
-  "Presale terms and refund status",
-  "Liquidity pool and position identifiers",
-  "Amounts committed to Genesis liquidity and proof of the lock",
+  "The pool address, the launcher address and the opening transaction",
+  "Pool reserves and price, read live from the pool",
+  "Whether the liquidity is locked, and who holds the LP tokens",
   "Treasury addresses and material transactions",
-  "Vesting schedules and unlock information",
+  "Every vesting contract, its beneficiary and its schedule",
   "Governance proposals and outcomes as they begin",
 ];
 
 export const COMMS_RULES = [
   "We describe exactly what the code does and does not permit",
-  "We separate locked liquidity from price stability",
+  "We separate liquidity from price stability, and say whether liquidity is locked",
   "We separate source verification from independent auditing",
   "We do not use guaranteed-return language",
   "We will not claim the project is completely safe, free of risk, or immune to rug pulls",
@@ -288,8 +298,8 @@ export const ASSURANCE: { step: string; status: StepStatus }[] = [
   { step: "Contract states, roles, permissions and invariants defined", status: "Done" },
   { step: "Established libraries with pinned versions", status: "Done" },
   { step: "Unit, integration, invariant and adversarial tests", status: "Done" },
-  { step: "Presale success, failure, refund and repeated-finalisation tests", status: "Done" },
-  { step: "Liquidity creation and irreversible lock tested against real Uniswap v3", status: "Done" },
+  { step: "Launch, vesting and rewards-schedule tests", status: "Done" },
+  { step: "Pool opening tested against the real Aerodrome contracts on a Base fork", status: "Done" },
   { step: "Access control, approvals, reentrancy, rounding and external-call review", status: "In progress" },
   { step: "Independent security audit", status: "Pending" },
   { step: "Verified source and published deployment records", status: "Pending" },
@@ -307,13 +317,12 @@ export const DECISIONS: { topic: string; position: string; status: DecisionStatu
   { topic: "Token supply", position: "Fixed supply recommended; 1,000,000,000 as the working figure", status: "Open" },
   { topic: "Token allocation", position: "Allocation shown on this page", status: "Proposed" },
   { topic: "Token payments", position: "Hybrid ORION + USDC with ORION discounts recommended; ORION-only was the first preference", status: "Open" },
-  { topic: "Presale", position: "Refundable if the minimum target is not met", status: "Direction" },
-  { topic: "Presale finalisation", position: "Permissionless once all conditions are met", status: "Direction" },
-  { topic: "Genesis liquidity", position: "Permanently immutable, no migration or withdrawal", status: "Direction" },
-  { topic: "Future liquidity", position: "Additional, separately funded positions allowed", status: "Direction" },
-  { topic: "Genesis trading fees", position: "Collectable to the treasury at a fixed address, principal never reachable", status: "Open" },
+  { topic: "Funding model", position: "No presale and no fundraising; the founder seeds the pool", status: "Selected" },
+  { topic: "Launch venue", position: "Aerodrome volatile pool on Base, ORION/USDC", status: "Direction" },
+  { topic: "Initial liquidity", position: "About 50 USD of USDC and 1% of the supply, not locked at first", status: "Direction" },
+  { topic: "Liquidity lock", position: "Optional later stage, announced in advance", status: "Open" },
   { topic: "Governance", position: "Progressive decentralisation", status: "Proposed" },
-  { topic: "Sequencing", position: "Token, presale and community before products", status: "Selected" },
+  { topic: "Sequencing", position: "Token, a small market and community before products", status: "Selected" },
   { topic: "Orion Ads / Links / Launch", position: "Product concepts", status: "Proposed" },
   { topic: "Orion Spread", position: "In development: contract deployed on Base (unaudited), interface written and tested", status: "Proposed" },
   { topic: "Orion Swap", position: "Possible future option", status: "Open" },
@@ -323,22 +332,22 @@ export const OPEN_QUESTIONS = [
   "Final token supply, and whether it is fixed with no future minting",
   "Final allocation and vesting schedule",
   "Whether users can pay in USDC as well as ORION",
-  "Presale minimum, maximum, price, dates and refund terms",
-  "The exact event that ends the refund window",
-  "Which asset is paired with ORION in Genesis liquidity",
-  "Which Uniswap version and position-management contracts are used",
-  "The exact irreversible mechanism that locks the Genesis principal",
-  "Whether Genesis fees can be collected, and by whom",
-  "Legal classification, offering, marketing and jurisdictional requirements",
+  "How much USDC the founder puts in the pool, and when",
+  "Whether the liquidity is locked, when, and by what mechanism",
+  "How the liquidity reserve is paired with USDC over time",
+  "Whether Aerodrome incentives are sought",
+  "Which addresses hold each vesting beneficiary role at launch",
+  "Legal classification, marketing and jurisdictional requirements",
   "Initial treasury signers and multisig threshold",
   "Which governance decisions are community-controlled in each phase",
   "Which product is built first after the token and community foundations",
+  "How rewarded activity is validated, and by whom",
 ];
 
 export const WHITEPAPER = {
   href: "/whitepaper.pdf",
-  filename: "ORION-Whitepaper-v0.1.pdf",
-  version: "v0.1 (draft)",
+  filename: "ORION-Whitepaper-v0.2.pdf",
+  version: "v0.2 (draft)",
   label: "Whitepaper",
 } as const;
 
@@ -379,3 +388,19 @@ export const SUPPLY_VERIFY = [
   "Run the tests: the repository checks that the token exposes no mint, burn, owner, upgrade, pause or blacklist function, that its code has no proxy footprint, and that no sequence of transfers, approvals or permits can change the supply.",
   "Always confirm that the token address you interact with is the one published on the project website.",
 ];
+
+/** Opening of the market. These are the planned figures, not live data. */
+export const LAUNCH = {
+  exchange: "Aerodrome",
+  usdc: 50,
+  orionInPool: 10_000_000,
+  openingPrice: "0.000005",
+  feePercent: 0.3,
+} as const;
+
+/** Aerodrome pool factory and the native USDC on Base: public, used to find the pool on-chain. */
+export const AERODROME = {
+  poolFactory: "0x420DD381b31aEf6683db6B902084cB0FFECe40Da",
+  usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  swapUrl: "https://aerodrome.finance/swap",
+} as const;

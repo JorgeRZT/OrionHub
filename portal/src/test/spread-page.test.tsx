@@ -15,8 +15,6 @@ const net = vi.hoisted(() => ({
 }));
 
 vi.mock("../lib/spread", async (orig) => ({ ...(await orig<typeof import("../lib/spread")>()), ...net }));
-vi.mock("../hooks/useLeaderboard", () => ({ useLeaderboard: () => ({ buyers: [], loading: false, ready: true }) }));
-vi.mock("../lib/presale", () => ({ loadSnapshot: vi.fn() }));
 
 import App from "../App";
 import { NotATokenError } from "../lib/spread";
@@ -24,7 +22,7 @@ import { NotATokenError } from "../lib/spread";
 const SPREAD = "0x8464135c8F25Da09e49BC8782676a84730C318bC";
 const USDC = ADDR.usdc;
 const config: AppConfig = {
-  chain: LOCAL, rpcUrl: "http://127.0.0.1:8545", fromBlock: 0, spread: SPREAD, usdc: USDC, orion: ADDR.orion, opsale: ADDR.locker,
+  chain: LOCAL, rpcUrl: "http://127.0.0.1:8545", spread: SPREAD, usdc: USDC, orion: ADDR.orion, opsale: ADDR.launcher,
 };
 const addr = (i: number) => getAddress("0x" + (i + 1).toString(16).padStart(40, "0"));
 const list = (n: number) => Array.from({ length: n }, (_, i) => addr(i)).join("\n");
@@ -69,14 +67,14 @@ describe("navigation", () => {
     expect(await screen.findByRole("heading", { level: 1, name: /spread tokens/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/spread");
     expect(document.title).toMatch(/orion spread/i);
-    expect(screen.queryByRole("heading", { name: /join the orion presale/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /no presale\. a small market/i })).not.toBeInTheDocument();
 
     act(() => {
       goTo("/");
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
     expect(await screen.findByRole("heading", { level: 1, name: /rules you can verify/i })).toBeInTheDocument();
-    expect(document.title).toMatch(/presale/i);
+    expect(document.title).toMatch(/verifiable rules/i);
   });
 
   it("can be opened directly by URL, with the header link marked as the current page", async () => {
@@ -194,7 +192,7 @@ describe("filling the form", () => {
 
     net.loadTokenInfo.mockRejectedValue(new NotATokenError());
     await userEvent.clear(screen.getByLabelText(/token address/i));
-    await userEvent.type(screen.getByLabelText(/token address/i), ADDR.treasury);
+    await userEvent.type(screen.getByLabelText(/token address/i), ADDR.pool);
     expect(await screen.findByTestId("token-error")).toHaveTextContent(/does not look like an erc-20/i);
   });
 
@@ -374,7 +372,7 @@ describe("sending the native currency", () => {
 
 describe("a fixed amount for every wallet (the OPSALE announcement use case)", () => {
   const opsale = (over: Partial<{ balance: bigint; allowance: bigint }> = {}) => ({
-    address: ADDR.locker, symbol: "OPSALE", decimals: 0, balance: 1_000_000n, allowance: 0n, ...over,
+    address: ADDR.launcher, symbol: "OPSALE", decimals: 0, balance: 1_000_000n, allowance: 0n, ...over,
   });
 
   async function setup(recipients: string, perWallet = "1", info = opsale()) {
@@ -413,7 +411,7 @@ describe("a fixed amount for every wallet (the OPSALE announcement use case)", (
     expect(review).toHaveTextContent(/5 OPSALE.*5 wallets.*1 OPSALE each/i);
     await userEvent.click(within(review).getByLabelText(/cannot be reversed/i));
     await userEvent.click(within(review).getByRole("button", { name: /1\. approve 5 opsale/i }));
-    expect(net.approveToken).toHaveBeenCalledWith(expect.anything(), ADDR.locker, SPREAD, 5n);
+    expect(net.approveToken).toHaveBeenCalledWith(expect.anything(), ADDR.launcher, SPREAD, 5n);
 
     await userEvent.click(await within(review).findByRole("button", { name: /2\. send distribution/i }));
     const batch = net.sendTokenBatch.mock.calls[0][3];

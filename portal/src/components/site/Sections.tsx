@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 import { RouteLink } from "./RouteLink";
 import {
-  SUPPLY_GUARANTEES, SUPPLY_VERIFY, WHITEPAPER, ALLOCATION, ASSURANCE, COMMS_RULES, DECISIONS, FAQ, GOVERNANCE_PHASES, GOVERNANCE_RISKS, LIQUIDITY_FLOW,
-  LIQUIDITY_NOT, OPEN_QUESTIONS, PRESALE_STATES, PRINCIPLES, PRODUCTS, PUBLISHED_ITEMS, ROADMAP, STEPS,
+  SUPPLY_GUARANTEES, SUPPLY_VERIFY, WHITEPAPER, ALLOCATION, ASSURANCE, COMMS_RULES, DECISIONS, FAQ, GOVERNANCE_PHASES, GOVERNANCE_RISKS, LIQUIDITY_FACTS,
+  LIQUIDITY_NOT, OPEN_QUESTIONS, POOL_EXAMPLES, PRINCIPLES, PRODUCTS, PUBLISHED_ITEMS, ROADMAP, STEPS,
   TOKEN_FACTS, TOKEN_UTILITY, TRUST_NO, TRUST_YES, VESTING,
 } from "../../content";
 
@@ -87,8 +87,9 @@ export function HowItWorks() {
   return (
     <section className="section" id="how" aria-labelledby="how-title">
       <div className="container">
-        <SectionHead kicker="Flight sequence" title="How the presale works">
-          Designed so that contributing is never a one-way door until the sale has actually succeeded.
+        <SectionHead kicker="Flight sequence" title="How the launch works">
+          There is no presale. The project sells nothing and asks nobody for money: it opens a small market and lets
+          the rest unlock slowly, in public.
         </SectionHead>
         <ol className="steps">
           {STEPS.map((s, i) => (
@@ -101,20 +102,12 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
-        <h3 className="sub">The five states of the contract</h3>
-        <div className="states" aria-label="Presale states">
-          {PRESALE_STATES.map((st, i) => (
-            <div className={`state-card st-${st.name.toLowerCase()}`} key={st.name}>
-              <span className="state-n">{i + 1}</span>
-              <strong>{st.name}</strong>
-              <p>{st.text}</p>
-            </div>
-          ))}
+        <div className="note-box">
+          <strong>Why no presale?</strong> A presale needs money from people before there is a product, and brings legal
+          and operational weight. It also created a structural problem: buyers would hold more ORION than the pool,
+          so a coordinated sale could collapse the price. The cost of skipping it is real: the market starts with about
+          50 USD.
         </div>
-        <p className="muted small center">
-          The state is derived from time and totals, so there is no admin switch. Reaching the minimum target alone
-          never closes the sale early.
-        </p>
       </div>
     </section>
   );
@@ -135,8 +128,9 @@ export function Tokenomics() {
     <section className="section alt" id="tokenomics" aria-labelledby="tokenomics-title">
       <div className="container">
         <SectionHead kicker="Tokenomics" title="A fixed supply, by design">
-          The proposal: 1,000,000,000 ORION minted once at deployment, straight into vesting and sale contracts, with
-          no way to mint more. No wallet holds tokens at launch. The final figure is still to be confirmed.
+          The proposal: 1,000,000,000 ORION minted once at deployment, straight into the launcher and vesting contracts,
+          with no way to mint more. No wallet holds tokens at launch. There is no sale. The final figure is still to
+          be confirmed.
         </SectionHead>
         <div className="token-grid">
           <div className="donut-wrap">
@@ -146,7 +140,7 @@ export function Tokenomics() {
                 <span>total supply</span>
               </div>
             </div>
-            <p className="proposal-note">Proposed allocation, not final. It will be frozen and published before the presale opens.</p>
+            <p className="proposal-note">Proposed allocation, not final. It is fixed at deployment, so it will be published before that.</p>
           </div>
           <ul className="legend">
             {ALLOCATION.map((a) => (
@@ -241,28 +235,40 @@ export function Liquidity() {
   return (
     <section className="section alt" id="liquidity" aria-labelledby="liquidity-title">
       <div className="container">
-        <SectionHead kicker="Genesis liquidity" title="A permanent floor of liquidity, locked by code">
-          The initial liquidity is created at finalisation and can never be withdrawn or migrated. The team keeps the
-          ability to add new, separately funded liquidity later.
+        <SectionHead kicker="Initial liquidity" title="A very small market, not locked">
+          The first market is one Aerodrome pool funded with the founder's own money. It is small and, in this first
+          stage, it is not locked. Both facts matter more than anything else on this page.
         </SectionHead>
         <div className="grid g2">
           <div className="tile">
-            <h3>How it happens</h3>
+            <h3>What it is</h3>
             <ol className="num-list">
-              {LIQUIDITY_FLOW.map((t) => <li key={t}>{t}</li>)}
+              {LIQUIDITY_FACTS.map((t) => <li key={t}>{t}</li>)}
             </ol>
           </div>
           <div className="tile no">
-            <h3>What a lock does not do</h3>
+            <h3>What an open pool does not do</h3>
             <ul className="checks warn">
               {LIQUIDITY_NOT.map((t) => <li key={t}>{t}</li>)}
             </ul>
           </div>
         </div>
+        <h3 className="sub">What about 50 USD in a pool means</h3>
+        <div className="table-wrap">
+          <table className="decisions" data-testid="pool-examples">
+            <thead><tr><th>Event</th><th>Effect</th><th>ORION received</th></tr></thead>
+            <tbody>
+              {POOL_EXAMPLES.map((e) => (
+                <tr key={e.action}><td>{e.action}</td><td>{e.effect}</td><td>{e.received || "—"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <div className="note-box">
-          <strong>Trading fees (open decision).</strong> The current design lets accrued fees be collected by anyone and
-          sent to a fixed treasury address, while the principal stays unreachable. Collecting fees can never create a
-          path to withdraw or alter the principal.
+          <strong>Not locked, on purpose, for now.</strong> The founder holds the LP tokens and could remove the
+          liquidity at any time. The amount is small, and a lock is worth more once there is meaningful liquidity to
+          protect. A time lock or a permanent lock may come later and will be announced in advance. Until then, treat
+          the liquidity as revocable.
         </div>
       </div>
     </section>
@@ -297,7 +303,7 @@ export function Governance() {
 }
 
 /** Wraps the live on-chain card with the static transparency commitments. */
-export function TransparencySection({ live }: { live: ReactNode }) {
+export function TransparencySection({ live }: { live?: ReactNode }) {
   return (
     <section className="section alt" id="transparency" aria-labelledby="transparency-title">
       <div className="container">
@@ -306,7 +312,7 @@ export function TransparencySection({ live }: { live: ReactNode }) {
           separate from verifiable data.
         </SectionHead>
         {live}
-        <div className="tile supply-tile gap-top" data-testid="supply-guarantees">
+        <div className={`tile supply-tile${live ? " gap-top" : ""}`} data-testid="supply-guarantees">
           <h3>ORION supply: fixed, with no owner</h3>
           <p className="lead-sm">
             Nobody, including the team, can create more ORION, destroy any, or change the token after it is deployed.
@@ -369,8 +375,8 @@ export function Security() {
           ))}
         </ul>
         <p className="muted small center">
-          Presale, token, liquidity, vesting, treasury and governance are separate contracts on purpose: no single
-          oversized contract with unrelated responsibilities.
+          Token, launcher, vesting, treasury and governance are separate contracts on purpose: no single oversized
+          contract with unrelated responsibilities.
         </p>
       </div>
     </section>
@@ -383,7 +389,7 @@ export function Decisions() {
       <div className="container">
         <SectionHead kicker="Project status" title="Decisions & open questions">
           We would rather show what is still undecided than turn recommendations into commitments. This is the current
-          baseline (version 0.1).
+          baseline (version 0.2).
         </SectionHead>
         <div className="table-wrap">
           <table className="decisions">
@@ -406,9 +412,10 @@ export function Decisions() {
           {OPEN_QUESTIONS.map((q) => <li key={q}>{q}</li>)}
         </ol>
         <div className="note-box">
-          <strong>Compliance.</strong> The project is being considered in Spain and the EU. The offering, token
-          classification, marketing, consumer rights and any MiCA requirements need specialist legal advice before
-          launch. A refundable presale is not automatically compliant.
+          <strong>Compliance.</strong> The project is being considered in Spain and the EU. It sells nothing and raises
+          no funds, but that does not settle the legal position: the classification of the token, marketing, any
+          rewards programme and any MiCA requirements need specialist legal advice. The legal review has not been
+          done.
         </div>
       </div>
     </section>
@@ -429,8 +436,9 @@ export function WhitepaperCard() {
             <span className="eyebrow">Documentation</span>
             <h2 id="whitepaper-title">Read the whitepaper</h2>
             <p>
-              The full idea in one document: vision, ecosystem, token, presale mechanics, Genesis liquidity, governance,
-              security status, risks and every open decision. Version 0.1 is a draft for discussion.
+              The full idea in one document: vision, ecosystem, token, the launch without a presale, the initial
+              liquidity, governance, security status, risks and every open decision. Version 0.2 is a draft for
+              discussion.
             </p>
           </div>
           <a className="btn primary lg" href={WHITEPAPER.href} download={WHITEPAPER.filename}>

@@ -435,3 +435,27 @@ textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3
 .supply-list strong { color: var(--text); }
 .verify-title { margin: 20px 0 8px; }
 @media (max-width: 700px) { .supply-list { grid-template-columns: 1fr; } }
+
+/* token creator & market maker */
+.creator-grid { display: grid; gap: 24px; grid-template-columns: 1fr 1fr; align-items: start; padding-bottom: 64px; }
+.creator-grid .full { grid-column: 1 / -1; }
+@media (max-width: 960px) { .creator-grid { grid-template-columns: 1fr; } }
+.creator-card .btn.lg { margin-top: 20px; width: 100%; }
+.creator-card legend { font-weight: 650; color: var(--text2); font-size: .95rem; margin-bottom: 8px; }
+.creator-card fieldset { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
+.dex-options { display: grid; gap: 10px; }
+.dex-option { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; margin-top: 8px; }
+.dex-options .dex-option { margin-top: 0; }
+.dex-option input { grid-row: 1 / span 2; align-self: start; margin-top: 4px; }
+.dex-option strong { font-size: .95rem; }
+.dex-option span { grid-column: 2; color: var(--text2); font-size: .85rem; }
+.dex-option.on { border-color: var(--accent); background: rgba(92,255,143,.06); }
+.step-list { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 8px; }
+.step-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; }
+.step-list li em { grid-column: 1 / -1; color: var(--err); font-style: normal; font-size: .85rem; }
+.step-list li.st-done b { color: var(--accent); }
+.step-list li.st-failed { border-color: rgba(255,122,122,.5); }
+.creator-card .result { margin-top: 20px; padding: 16px; border: 1px solid rgba(92,255,143,.4); border-radius: 12px; background: rgba(92,255,143,.05); }
+.creator-card .result h3 { margin-bottom: 8px; }
+.creator-card .result code { word-break: break-all; }
+.banner ul, ul.banner { list-style: disc; padding-left: 28px; }

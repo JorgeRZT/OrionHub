@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Interface } from "ethers";
 import { describe, expect, it } from "vitest";
-import { ERC20_ABI, LOCKER_ABI, PRESALE_ABI } from "../lib/abi";
+import { AERODROME_FACTORY_ABI, AERODROME_POOL_ABI, ERC20_ABI, LAUNCHER_ABI } from "../lib/abi";
 import { SPREAD_ABI } from "../lib/spread";
 
 /**
@@ -31,16 +31,19 @@ function portalSignatures(abi: readonly string[]): Set<string> {
 }
 
 describe("portal ABIs match the compiled contracts", () => {
-  const presale = artifact("OrionPresale");
-  it.skipIf(!presale)("OrionPresale", () => {
-    const compiled = signatures(presale!);
-    for (const sig of portalSignatures(PRESALE_ABI)) expect(compiled.has(sig), sig).toBe(true);
+  const launcher = artifact("OrionLauncher");
+  it.skipIf(!launcher)("OrionLauncher", () => {
+    const compiled = signatures(launcher!);
+    for (const sig of portalSignatures(LAUNCHER_ABI)) expect(compiled.has(sig), sig).toBe(true);
+    const c = new Interface(launcher as never);
+    const p = new Interface(LAUNCHER_ABI as unknown as string[]);
+    expect(p.getEvent("Launched")!.topicHash).toBe(c.getEvent("Launched")!.topicHash);
   });
 
-  const locker = artifact("GenesisLocker");
-  it.skipIf(!locker)("GenesisLocker", () => {
-    const compiled = signatures(locker!);
-    for (const sig of portalSignatures(LOCKER_ABI)) expect(compiled.has(sig), sig).toBe(true);
+  it("the Aerodrome ABIs only read, so the site can never send a transaction to the exchange", () => {
+    for (const abi of [AERODROME_FACTORY_ABI, AERODROME_POOL_ABI]) {
+      for (const line of abi) expect(line).toMatch(/\bview\b/);
+    }
   });
 
   const token = artifact("OrionToken");
@@ -49,11 +52,11 @@ describe("portal ABIs match the compiled contracts", () => {
     for (const sig of portalSignatures(ERC20_ABI)) expect(compiled.has(sig), sig).toBe(true);
   });
 
-  const sourcePath = resolve(__dirname, "../../../contracts/src/OrionPresale.sol");
-  it.skipIf(!presale || !existsSync(sourcePath))("every custom error declared by the presale is known to the portal", () => {
-    const declared = [...readFileSync(sourcePath, "utf8").matchAll(/^\s*error\s+(\w+)\(/gm)].map((m) => m[1]);
-    expect(declared.length).toBeGreaterThan(5);
-    const known = [...portalSignatures(PRESALE_ABI)].filter((s) => s.startsWith("error "));
+  const launcherSource = resolve(__dirname, "../../../contracts/src/OrionLauncher.sol");
+  it.skipIf(!launcher || !existsSync(launcherSource))("every custom error declared by the launcher is known to the portal", () => {
+    const declared = [...readFileSync(launcherSource, "utf8").matchAll(/^\s*error\s+(\w+)\(/gm)].map((m) => m[1]);
+    expect(declared.length).toBeGreaterThan(4);
+    const known = [...portalSignatures(LAUNCHER_ABI)].filter((s) => s.startsWith("error "));
     for (const name of declared) {
       expect(known.some((s) => s.startsWith(`error ${name}(`)), `missing in portal ABI: ${name}`).toBe(true);
     }

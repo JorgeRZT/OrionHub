@@ -9,24 +9,29 @@ describe("loadConfig", () => {
     const c = loadConfig({});
     expect(c.chain).toBe(BASE);
     expect(c.rpcUrl).toBe(BASE.rpcUrl);
-    expect(c.presale).toBeUndefined();
+    expect(c.orion).toBeUndefined();
+    expect(c.pool).toBeUndefined();
     expect(isConfigured(c)).toBe(false);
   });
   it("reads chain, rpc and addresses (checksummed)", () => {
     const c = loadConfig({
       VITE_CHAIN_ID: "84532",
       VITE_RPC_URL: " https://rpc.example ",
-      VITE_PRESALE_ADDRESS: A.toLowerCase(),
+      VITE_ORION_ADDRESS: A.toLowerCase(),
       VITE_USDC_ADDRESS: A,
+      VITE_LAUNCHER_ADDRESS: A,
+      VITE_POOL_ADDRESS: A.toLowerCase(),
     });
     expect(c.chain).toBe(BASE_SEPOLIA);
     expect(c.rpcUrl).toBe("https://rpc.example");
-    expect(c.presale).toBe(A);
+    expect(c.orion).toBe(A);
     expect(c.usdc).toBe(A);
+    expect(c.launcher).toBe(A);
+    expect(c.pool).toBe(A);
     expect(isConfigured(c)).toBe(true);
   });
   it("treats blank values as unset", () => {
-    expect(loadConfig({ VITE_PRESALE_ADDRESS: "  ", VITE_CHAIN_ID: "" }).presale).toBeUndefined();
+    expect(loadConfig({ VITE_ORION_ADDRESS: "  ", VITE_CHAIN_ID: "" }).orion).toBeUndefined();
   });
   it("reads the optional spread and OPSALE addresses", () => {
     expect(loadConfig({}).spread).toBeUndefined();
@@ -37,15 +42,15 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ VITE_OPSALE_ADDRESS: "nope" })).toThrow(/Invalid address/);
   });
 
-  it("reads the optional deployment block", () => {
-    expect(loadConfig({}).fromBlock).toBe(0);
-    expect(loadConfig({ VITE_PRESALE_DEPLOY_BLOCK: " 123456 " }).fromBlock).toBe(123456);
-    expect(() => loadConfig({ VITE_PRESALE_DEPLOY_BLOCK: "-5" })).toThrow(/Invalid block/);
-    expect(() => loadConfig({ VITE_PRESALE_DEPLOY_BLOCK: "12abc" })).toThrow(/Invalid block/);
+  it("has no presale settings any more", () => {
+    const c = loadConfig({ VITE_PRESALE_ADDRESS: A }) as unknown as Record<string, unknown>;
+    expect(c.presale).toBeUndefined();
+    expect(c.fromBlock).toBeUndefined();
   });
 
   it("rejects invalid addresses and unsupported chains", () => {
-    expect(() => loadConfig({ VITE_PRESALE_ADDRESS: "0x123" })).toThrow(/Invalid address/);
+    expect(() => loadConfig({ VITE_ORION_ADDRESS: "0x123" })).toThrow(/Invalid address/);
+    expect(() => loadConfig({ VITE_POOL_ADDRESS: "0x123" })).toThrow(/Invalid address/);
     expect(() => loadConfig({ VITE_CHAIN_ID: "1" })).toThrow(/Unsupported chain/);
   });
 });

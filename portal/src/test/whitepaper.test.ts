@@ -6,10 +6,12 @@ import { describe, expect, it } from "vitest";
 import { buildHtml, renderBody, slug } from "../../scripts/build-whitepaper.mjs";
 // @ts-expect-error plain JS build script
 import { buildHeaders } from "../../scripts/headers.mjs";
-import { ALLOCATION, ASSURANCE, DECISIONS, DEPLOYED, FAQ, OPEN_QUESTIONS, SUPPLY_GUARANTEES, SUPPLY_VERIFY, WHITEPAPER } from "../content";
+import { ALLOCATION, ASSURANCE, DECISIONS, DEPLOYED, LAUNCH, OPEN_QUESTIONS, POOL_EXAMPLES, ROADMAP, SUPPLY_GUARANTEES, SUPPLY_VERIFY, WHITEPAPER } from "../content";
+
+const FIXED_SUPPLY_TOKENS_NUMBER = 1_000_000_000;
 
 const root = resolve(__dirname, "../..");
-const md = readFileSync(resolve(root, "../ORION_Whitepaper_v0.1.md"), "utf8");
+const md = readFileSync(resolve(root, "../ORION_Whitepaper_v0.2.md"), "utf8");
 
 function section(title: string): string {
   const start = md.indexOf(title);
@@ -31,12 +33,12 @@ describe("whitepaper source", () => {
     const numbered = headings.filter((h) => /^\d+\./.test(h));
     expect(numbered).toHaveLength(16);
     expect(numbered.map((h) => parseInt(h))).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
-    expect(headings).toContain("Appendix A. Presale worked examples");
+    expect(headings).toContain("Appendix A. What a $50 pool means");
     expect(headings).toContain("Appendix B. Contract overview");
   });
 
   it("opens with a clear status and notice", () => {
-    expect(md).toMatch(/\*\*Version\*\* \| 0\.1/);
+    expect(md).toMatch(/\*\*Version\*\* \| 0\.2/);
     expect(md).toMatch(/Draft for discussion\. Not final, not audited, not legally reviewed/);
     expect(md).toMatch(/not an offer or solicitation/i);
     expect(md).toMatch(/nor financial, legal or tax advice/i);
@@ -51,26 +53,29 @@ describe("whitepaper source", () => {
     expect(md).not.toMatch(/galaxy/i);
   });
 
-  it("states the refund rules exactly as the contract implements them", () => {
-    const s = section("### 6.4 Refund rules");
-    expect(s).toMatch(/While the presale is live \(Active\)[^.]*at any moment, with no fee and no penalty/);
-    expect(s).toMatch(/If the presale fails[^.]*no fee and no deadline/);
-    expect(s).toMatch(/Once the presale has ended successfully[^.]*withdrawals and refunds are closed/);
-    expect(s).toMatch(/one case in which a participant cannot exit/);
+  it("states up front that there is no sale and that the liquidity is small and not locked", () => {
+    const notice = md.split("\n").find((l) => l.startsWith("> **Important notice.**"))!;
+    expect(notice).toMatch(/does not run a sale of ORION/);
+    expect(notice).toMatch(/very small and is \*\*not locked\*\*/);
+    expect(section("## 1. Abstract")).toMatch(/\*\*no presale and no fundraising\*\*/);
   });
 
   it("does not claim an audit or legal clearance that does not exist", () => {
     expect(md).toMatch(/Independent security audit \| \*\*Pending\*\*/);
     expect(md).toMatch(/not audited at the date of this draft/i);
-    expect(md).toMatch(/A refundable presale is \*\*not automatically compliant\*\*/);
-    expect(md).toMatch(/An allowlist is \*\*not implemented\*\*/);
+    expect(md).toMatch(/The legal review has \*\*not\*\* been done/);
+    expect(md).toMatch(/does \*\*not\*\* settle the legal position/);
   });
 
   it("lists the known limitations of the current design", () => {
     const s = section("### 10.3 Known limitations");
-    for (const k of ["Pool price griefing", "Single treasury payout", "No allowlist", "Dependence on external protocols"]) {
+    for (const k of ["not locked", "Founder control at launch", "A tiny pool", "Dependence on external protocols"]) {
       expect(s).toContain(k);
     }
+  });
+
+  it("no longer talks about a presale as if it existed", () => {
+    expect(md).not.toMatch(/soft cap|hard cap|contribut(e|ion)s? (are|is) held|claim your ORION|finalis(e|ation) (function|is)|Genesis liquidity|GenesisLocker|OrionPresale|Uniswap v3/i);
   });
 });
 
@@ -84,44 +89,54 @@ describe("whitepaper is consistent with the website and the contracts", () => {
     for (const r of body) expect(Number(r[2].replace(/,/g, "")) / 1_000_000_000 * 100).toBe(parseInt(r[1]));
   });
 
-  it("presale parameters match the deployed defaults", () => {
-    const rows = Object.fromEntries(tableRows(section("### 6.2 Parameters")).slice(1).map((r) => [r[0], r[1]]));
-    expect(rows["Price"]).toMatch(/0\.002 USDC per ORION/);
-    expect(rows["Price"]).toMatch(/2,000,000 USDC/);
-    expect(rows["Minimum target (soft cap)"]).toBe("100,000 USDC");
-    expect(rows["Maximum (hard cap)"]).toBe("300,000 USDC");
-    expect(rows["Per-wallet limits"]).toBe("50 to 5,000 USDC");
-    expect(rows["Finalisation window"]).toMatch(/365 days after the end/);
-    expect(rows["Finalisation window"]).toMatch(/emergency valve/);
-    expect(rows["Finalisation window"]).toMatch(/not a deadline for buyers/);
-    expect(rows["Duration"]).toMatch(/^90 days/);
-    expect(rows["Liquidity share of proceeds"]).toBe("60%");
-    expect(rows["Treasury share of proceeds"]).toBe("40%");
+  it("allocation matches the deployment script, token by token", () => {
+    const script = readFileSync(resolve(root, "../contracts/script/DeployAerodrome.s.sol"), "utf8");
+    const fromScript = (name: string) => Number(script.match(new RegExp(`${name} = ([\\d_]+) ether`))![1].replace(/_/g, ""));
+    const rows = tableRows(section("### 5.3 Proposed allocation")).slice(1).filter((r) => !/^Total/.test(r[0]));
+    const byName = Object.fromEntries(rows.map((r) => [r[0], Number(r[2].replace(/,/g, ""))]));
+    expect(byName["Community rewards (Ads and Links)"]).toBe(fromScript("REWARDS_ALLOCATION"));
+    expect(byName["Community treasury and ecosystem"]).toBe(fromScript("TREASURY_ALLOCATION"));
+    expect(byName["Team and development"]).toBe(fromScript("TEAM_ALLOCATION"));
+    expect(byName["Liquidity reserve"]).toBe(fromScript("LIQUIDITY_RESERVE_ALLOCATION"));
+    expect(byName["Opening pool"]).toBe(fromScript("POOL_ALLOCATION"));
   });
 
-  it("worked examples equal what the contract logic computes", () => {
-    const price = 2000n; // USDC base units per 1e18 ORION
-    const tokensFor = (usdc: bigint) => (usdc * 10n ** 18n) / price;
-    const presaleBalance = 250_000_000n * 10n ** 18n;
-    const expected = (raisedUsdc: bigint) => {
-      const raised = raisedUsdc * 10n ** 6n;
-      const lpUsdc = (raised * 6000n) / 10_000n;
-      const sold = tokensFor(raised);
-      const lpOrion = tokensFor(lpUsdc);
-      return {
-        sold: sold / 10n ** 18n,
-        lpUsdc: lpUsdc / 10n ** 6n,
-        lpOrion: lpOrion / 10n ** 18n,
-        treasury: (raised - lpUsdc) / 10n ** 6n,
-        leftover: (presaleBalance - sold - lpOrion) / 10n ** 18n,
-      };
-    };
-    const rows = tableRows(section("## Appendix A. Presale worked examples")).slice(1);
-    const col = (i: number) => rows.map((r) => BigInt(r[i].replace(/,/g, "")));
-    for (const [idx, raised] of [[1, 100_000n], [2, 300_000n]] as const) {
-      const e = expected(raised);
-      expect(col(idx)).toEqual([e.sold, e.lpUsdc, e.lpOrion, e.treasury, e.leftover]);
-    }
+  it("vesting in the whitepaper matches the deployment script and the rewards contract", () => {
+    const script = readFileSync(resolve(root, "../contracts/script/DeployAerodrome.s.sol"), "utf8");
+    expect(script).toMatch(/treasuryVesting = new VestingWallet\(cfg\.treasuryBeneficiary, launchTime \+ uint64\(YEAR\), uint64\(4 \* YEAR\)\)/);
+    expect(script).toMatch(/teamVesting = new VestingWallet\(cfg\.teamBeneficiary, launchTime \+ uint64\(YEAR\), uint64\(4 \* YEAR\)\)/);
+    expect(script).toMatch(/liquidityReserveVesting = new VestingWallet\(cfg\.liquidityReserveBeneficiary, launchTime, uint64\(3 \* YEAR\)\)/);
+    const rewards = readFileSync(resolve(root, "../contracts/src/OrionRewardsVesting.sol"), "utf8");
+    expect(rewards).toMatch(/\[uint256\(5\), 25, 50, 80, 100\]/);
+    const rows = Object.fromEntries(tableRows(section("### 5.3 Proposed allocation")).slice(1).map((r) => [r[0], r[4]]));
+    expect(rows["Community rewards (Ads and Links)"]).toMatch(/5%, 20%, 25%, 30% and 20%/);
+    expect(rows["Community treasury and ecosystem"]).toMatch(/12-month cliff, then linear over 4 years/);
+    expect(rows["Team and development"]).toMatch(/12-month cliff, then linear over 4 years/);
+    expect(rows["Liquidity reserve"]).toMatch(/Linear over 3 years/);
+  });
+
+  it("launch parameters match the planned figures on the website", () => {
+    const rows = Object.fromEntries(tableRows(section("### 6.2 Parameters")).slice(1).map((r) => [r[0], r[1]]));
+    expect(rows["Exchange"]).toMatch(/Aerodrome on Base, volatile/);
+    expect(rows["Initial ORION"]).toMatch(/^10,000,000 \(1% of the supply\)/);
+    expect(rows["Opening price"]).toMatch(new RegExp(`${LAUNCH.openingPrice} USDC per ORION`));
+    expect(rows["Trading fee"]).toMatch(new RegExp(`${LAUNCH.feePercent}%`));
+    expect(rows["Sale to the public"]).toBe("None");
+    expect(LAUNCH.orionInPool / FIXED_SUPPLY_TOKENS_NUMBER).toBe(0.01);
+  });
+
+  it("the opening price in the documents is exactly the pool arithmetic", () => {
+    expect(LAUNCH.usdc / LAUNCH.orionInPool).toBe(Number(LAUNCH.openingPrice));
+  });
+
+  it("pool examples in Appendix A equal the constant-product arithmetic and the website table", () => {
+    const rows = tableRows(section("## Appendix A. What a $50 pool means")).slice(1);
+    expect(rows).toHaveLength(POOL_EXAMPLES.length);
+    expect(rows.map((r) => r[0].replace(/^Someone /, ""))).toEqual(
+      POOL_EXAMPLES.map((e) => e.action.replace(/^Buy with/, "buys with").replace(/^Sell/, "sells")),
+    );
+    expect(rows.map((r) => r[1])).toEqual(POOL_EXAMPLES.map((e) => e.effect.replace("Price ", "").replace("-", "-")));
+    expect(rows.map((r) => r[2])).toEqual(POOL_EXAMPLES.map((e) => e.received));
   });
 
   it("decisions register matches the website, status by status", () => {
@@ -139,30 +154,47 @@ describe("whitepaper is consistent with the website and the contracts", () => {
   it("assurance checklist matches the website, status by status", () => {
     const rows = tableRows(section("### 10.2 Assurance checklist")).slice(1);
     expect(rows.map((r) => r[1])).toEqual(ASSURANCE.map((a) => a.status));
+    expect(rows.map((r) => r[0])).toEqual(ASSURANCE.map((a) => a.step));
   });
 
-  it("answers the refund question like the website FAQ (same 'any moment' promise and the same exception)", () => {
-    const faq = FAQ.find((f) => f.q === "Can I get my money back?")!;
-    for (const needle of [/at any moment/i, /no fee and no penalty/i, /ended successfully/i, /locked liquidity/i]) {
-      expect(faq.a).toMatch(needle);
-      expect(md).toMatch(needle);
-    }
+  it("the roadmap names the same four phases as the website", () => {
+    const rows = tableRows(section("## 11. Roadmap")).slice(1);
+    expect(rows).toHaveLength(ROADMAP.length);
+    expect(rows[1][0]).toMatch(/Launch and community/);
   });
 });
 
-describe("no time pressure on buyers", () => {
-  it("the whitepaper no longer presents 30 days as a limit anywhere", () => {
+describe("honesty about the launch", () => {
+  it("says the LP tokens are not locked and what that means", () => {
+    const s = section("### 7.2 It is not locked");
+    expect(s).toMatch(/not locked and not burned/);
+    expect(s).toMatch(/could remove the liquidity at any time/);
+    expect(s).toMatch(/treat the liquidity as revocable/i);
+  });
+
+  it("explains the effect of a tiny pool with numbers", () => {
+    const s = section("### 7.3 What a tiny pool means");
+    expect(s).toMatch(/5 USD purchase raises the price by about 21%/);
+    expect(s).toMatch(/50 USD purchase multiplies it by about 4/);
+  });
+
+  it("is open about founder control and concentration", () => {
+    expect(section("### 5.3 Proposed allocation")).toMatch(/about 99% of the supply is held by vesting contracts whose beneficiary is controlled by the founder/);
+    expect(section("## 13. Risk factors")).toMatch(/about 99% of ORION sits in vesting contracts controlled by the founder/);
+  });
+
+  it("says why there is no presale", () => {
+    expect(section("### 6.5 Why not a presale")).toMatch(/buyers would hold more ORION than the pool/);
+  });
+
+  it("describes how a griefer cannot spoil the opening, as tested on the fork", () => {
+    const s = section("### 6.4 What stops someone from spoiling the opening");
+    expect(s).toMatch(/refuses to continue if the pool already has liquidity/);
+    expect(s).toMatch(/tested against the real Aerodrome contracts/);
+  });
+
+  it("does not mention a 30-day limit anywhere", () => {
     expect(md).not.toMatch(/30 days|30-day/);
-  });
-
-  it("explains that the emergency window is not a deadline for buyers", () => {
-    expect(section("### 6.5 Permissionless finalisation")).toMatch(/not a deadline for buyers/);
-    expect(section("### 6.3 Lifecycle")).toMatch(/emergency window/);
-  });
-
-  it("keeps the safety valve: refunds open if finalisation never happens", () => {
-    expect(section("### 6.5 Permissionless finalisation")).toMatch(/refunds open/);
-    expect(section("### 6.5 Permissionless finalisation")).toMatch(/Funds cannot be stuck/);
   });
 });
 
@@ -263,7 +295,7 @@ describe("Orion Spread in the documents", () => {
 describe("PDF build", () => {
   it("slugs headings predictably", () => {
     expect(slug("1. Abstract")).toBe("1-abstract");
-    expect(slug("Appendix A. Presale worked examples")).toBe("appendix-a-presale-worked-examples");
+    expect(slug("Appendix A. What a $50 pool means")).toBe("appendix-a-what-a-50-pool-means");
   });
 
   it("gives headings ids and links every contents entry to its section", () => {

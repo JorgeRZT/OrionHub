@@ -1,51 +1,5 @@
 /** Human-readable ABIs (ethers v6). Kept in sync with the compiled contracts by abi.test.ts. */
 
-export const PRESALE_ABI = [
-  "function state() view returns (uint8)",
-  "function startTime() view returns (uint64)",
-  "function endTime() view returns (uint64)",
-  "function softCap() view returns (uint256)",
-  "function hardCap() view returns (uint256)",
-  "function minContribution() view returns (uint256)",
-  "function maxContribution() view returns (uint256)",
-  "function priceUsdcPerOrion() view returns (uint256)",
-  "function liquidityBps() view returns (uint16)",
-  "function raised() view returns (uint256)",
-  "function finalized() view returns (bool)",
-  "function finalizationDeadline() view returns (uint256)",
-  "function genesisTokenId() view returns (uint256)",
-  "function genesisPool() view returns (address)",
-  "function contributions(address) view returns (uint256)",
-  "function claimed(address) view returns (bool)",
-  "function claimable(address) view returns (uint256)",
-  "function tokensFor(uint256) view returns (uint256)",
-  "function usdc() view returns (address)",
-  "function orion() view returns (address)",
-  "function locker() view returns (address)",
-  "function treasury() view returns (address)",
-  "function contribute(uint256 amount) returns (uint256 accepted)",
-  "function withdrawContribution()",
-  "function refund()",
-  "function claim()",
-  "function finalizePresale()",
-  "function recoverUnsoldOrion()",
-  "event Contributed(address indexed account, uint256 amount, uint256 totalRaised)",
-  "event Withdrawn(address indexed account, uint256 amount, uint256 totalRaised)",
-  "event Refunded(address indexed account, uint256 amount)",
-  "error ZeroAddress()",
-  "error InvalidConfig()",
-  "error WrongState(uint8 current)",
-  "error ZeroAmount()",
-  "error BelowMinimum()",
-  "error ExceedsWalletCap()",
-  "error NothingToWithdraw()",
-  "error NothingToClaim()",
-  "error AlreadyClaimed()",
-  "error InsufficientOrionBacking(uint256 balance, uint256 required)",
-  "error PoolPriceMismatch(uint160 expected, uint160 actual)",
-  "error ReentrancyGuardReentrantCall()",
-] as const;
-
 export const ERC20_ABI = [
   "function balanceOf(address) view returns (uint256)",
   "function totalSupply() view returns (uint256)",
@@ -55,7 +9,32 @@ export const ERC20_ABI = [
   "function symbol() view returns (string)",
 ] as const;
 
-export const LOCKER_ABI = [
-  "function feeRecipient() view returns (address)",
-  "function isLocked(uint256) view returns (bool)",
+export const LAUNCHER_ABI = [
+  "function orion() view returns (address)",
+  "function usdc() view returns (address)",
+  "function factory() view returns (address)",
+  "function beneficiary() view returns (address)",
+  "function launched() view returns (bool)",
+  "function pool() view returns (address)",
+  "function launch(uint256 usdcAmount) returns (address pool, uint256 liquidity)",
+  "event Launched(address indexed pool, uint256 usdcAmount, uint256 orionAmount, uint256 lpTokens)",
+  "error NotBeneficiary()",
+  "error AlreadyLaunched()",
+  "error NothingToLaunch()",
+  "error ZeroAddress()",
+  "error PoolNotEmpty()",
+  "error NoLiquidityMinted()",
+] as const;
+
+/** The only Aerodrome functions the site reads. */
+export const AERODROME_FACTORY_ABI = [
+  "function getPool(address tokenA, address tokenB, bool stable) view returns (address)",
+] as const;
+
+export const AERODROME_POOL_ABI = [
+  "function token0() view returns (address)",
+  "function token1() view returns (address)",
+  "function stable() view returns (bool)",
+  "function totalSupply() view returns (uint256)",
+  "function getReserves() view returns (uint256 reserve0, uint256 reserve1, uint256 blockTimestampLast)",
 ] as const;

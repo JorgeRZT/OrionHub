@@ -22,6 +22,9 @@ export function Header({ network, route, onNavigate, children }: { network?: str
           <RouteLink className={route === "spread" ? "active" : undefined} href="/spread" onNavigate={(p) => { setOpen(false); onNavigate(p); }} aria-current={route === "spread" ? "page" : undefined}>
             Spread
           </RouteLink>
+          <RouteLink className={route === "creator" ? "active" : undefined} href="/token-creator" onNavigate={(p) => { setOpen(false); onNavigate(p); }} aria-current={route === "creator" ? "page" : undefined}>
+            Create
+          </RouteLink>
           <a href={WHITEPAPER.href} target="_blank" rel="noopener noreferrer">
             {WHITEPAPER.label}<span aria-hidden="true"> ↗</span>
           </a>

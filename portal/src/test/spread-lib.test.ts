@@ -181,5 +181,8 @@ describe("routeFromPath", () => {
     expect(routeFromPath("")).toBe("home");
     expect(routeFromPath("/spreadsheet")).toBe("home");
     expect(routeFromPath("/whitepaper.pdf")).toBe("home");
+    expect(routeFromPath("/token-creator")).toBe("creator");
+    expect(routeFromPath("/token-creator/")).toBe("creator");
+    expect(routeFromPath("/token-creators")).toBe("home");
   });
 });

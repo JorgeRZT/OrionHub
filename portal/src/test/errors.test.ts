@@ -1,10 +1,10 @@
 import { Interface } from "ethers";
 import { describe, expect, it } from "vitest";
-import { PRESALE_ABI } from "../lib/abi";
+import { LAUNCHER_ABI } from "../lib/abi";
 import { SPREAD_ABI } from "../lib/spread";
 import { describeError, isUserRejection } from "../lib/errors";
 
-const iface = new Interface(PRESALE_ABI as unknown as string[]);
+const iface = new Interface(LAUNCHER_ABI as unknown as string[]);
 const encode = (name: string, args: unknown[] = []) => iface.encodeErrorResult(name, args);
 
 describe("isUserRejection", () => {
@@ -50,8 +50,8 @@ describe("describeError for Orion Spread", () => {
     expect(describeError({ data: erc.encodeErrorResult("AddressEmptyCode", [a]) })).toMatch(/not a token contract/i);
   });
 
-  it("keeps decoding presale errors", () => {
-    expect(describeError({ data: new Interface(PRESALE_ABI as unknown as string[]).encodeErrorResult("AlreadyClaimed") })).toMatch(/already claimed/i);
+  it("keeps decoding launcher errors", () => {
+    expect(describeError({ data: new Interface(LAUNCHER_ABI as unknown as string[]).encodeErrorResult("AlreadyLaunched") })).toMatch(/only be done once/i);
   });
 });
 
@@ -61,28 +61,18 @@ describe("describeError", () => {
   });
 
   it("decodes custom errors at any nesting level", () => {
-    const data = encode("BelowMinimum");
-    expect(describeError({ data })).toMatch(/below the minimum/i);
-    expect(describeError({ error: { data } })).toMatch(/below the minimum/i);
-    expect(describeError({ info: { error: { data } } })).toMatch(/below the minimum/i);
+    const data = encode("NotBeneficiary");
+    expect(describeError({ data })).toMatch(/only the account/i);
+    expect(describeError({ error: { data } })).toMatch(/only the account/i);
+    expect(describeError({ info: { error: { data } } })).toMatch(/only the account/i);
   });
 
-  it("decodes every known custom error to a friendly message", () => {
-    const simple = ["ZeroAmount", "ExceedsWalletCap", "NothingToWithdraw", "NothingToClaim", "AlreadyClaimed"];
-    for (const name of simple) {
+  it("decodes every known launcher error to a friendly message", () => {
+    for (const name of ["NotBeneficiary", "AlreadyLaunched", "NothingToLaunch", "PoolNotEmpty", "NoLiquidityMinted"]) {
       const msg = describeError({ data: encode(name) });
       expect(msg, name).not.toMatch(/Something went wrong/);
       expect(msg, name).not.toContain(name);
     }
-    expect(describeError({ data: encode("InsufficientOrionBacking", [1n, 2n]) })).toMatch(/not fully backed/i);
-    expect(describeError({ data: encode("PoolPriceMismatch", [1n, 2n]) })).toMatch(/unexpected price/i);
-    expect(describeError({ data: encode("ReentrancyGuardReentrantCall") })).toMatch(/blocked/i);
-  });
-
-  it("explains WrongState with the current state", () => {
-    expect(describeError({ data: encode("WrongState", [0]) })).toContain("Not started");
-    expect(describeError({ data: encode("WrongState", [3]) })).toContain("Completed");
-    expect(describeError({ data: encode("WrongState", [4]) })).toContain("Failed");
   });
 
   it("falls back for unknown selectors and provider codes", () => {

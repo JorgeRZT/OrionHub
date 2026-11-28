@@ -1,15 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCAL } from "../lib/chains";
 import type { AppConfig } from "../lib/config";
 import { FIXED_SUPPLY_TOKENS, SUPPLY_GUARANTEES, SUPPLY_VERIFY } from "../content";
-import { Transparency } from "../components/Transparency";
-import { makeSnapshot } from "./helpers";
+import { ADDR } from "./helpers";
 
-vi.mock("../hooks/useLeaderboard", () => ({ useLeaderboard: () => ({ buyers: [], loading: false, ready: true }) }));
 import App from "../App";
 
-const config: AppConfig = { chain: LOCAL, rpcUrl: "http://127.0.0.1:8545", fromBlock: 0 };
+const config: AppConfig = { chain: LOCAL, rpcUrl: "http://127.0.0.1:8545" };
 
 describe("ORION supply guarantees in the website's Transparency section", () => {
   it("are shown even before any contract is configured", () => {
@@ -37,29 +35,40 @@ describe("ORION supply guarantees in the website's Transparency section", () => 
     expect(box).toHaveTextContent(/not a substitute for an independent audit, which is still pending/i);
   });
 
-  it("sit inside the Transparency section, next to the live on-chain data", () => {
+  it("sit inside the Transparency section", () => {
     render(<App config={config} pollMs={0} />);
     const section = screen.getByRole("heading", { name: /^transparency$/i }).closest("section")!;
     expect(within(section).getByTestId("supply-guarantees")).toBeInTheDocument();
   });
 });
 
-describe("live total supply in the on-chain card", () => {
-  const chain = LOCAL;
+const api = vi.hoisted(() => ({ findPool: vi.fn(), loadPool: vi.fn(), loadSupply: vi.fn() }));
+vi.mock("../lib/pool", async (orig) => ({ ...(await orig<typeof import("../lib/pool")>()), ...api }));
 
-  it("confirms when the live supply equals the fixed supply", () => {
-    render(<Transparency s={makeSnapshot({ orionSupply: FIXED_SUPPLY_TOKENS * 10n ** 18n })} chain={chain} />);
-    expect(screen.getByTestId("live-supply")).toHaveTextContent("1,000,000,000 · matches the fixed supply");
+describe("live total supply in the market card", () => {
+  beforeEach(() => vi.resetAllMocks());
+  const live: AppConfig = { ...config, orion: ADDR.orion, usdc: ADDR.usdc };
+
+  it("confirms when the live supply equals the fixed supply", async () => {
+    api.findPool.mockResolvedValue(undefined);
+    api.loadSupply.mockResolvedValue(FIXED_SUPPLY_TOKENS * 10n ** 18n);
+    render(<App config={live} pollMs={0} />);
+    expect(await screen.findByTestId("live-supply")).toHaveTextContent("1,000,000,000 · matches the fixed supply");
   });
 
-  it("flags loudly any difference from the published fixed supply", () => {
-    render(<Transparency s={makeSnapshot({ orionSupply: (FIXED_SUPPLY_TOKENS + 1n) * 10n ** 18n })} chain={chain} />);
-    expect(screen.getByTestId("live-supply")).toHaveTextContent(/DIFFERS from the published fixed supply/);
+  it("flags loudly any difference from the published fixed supply", async () => {
+    api.findPool.mockResolvedValue(undefined);
+    api.loadSupply.mockResolvedValue((FIXED_SUPPLY_TOKENS + 1n) * 10n ** 18n);
+    render(<App config={live} pollMs={0} />);
+    expect(await screen.findByTestId("live-supply")).toHaveTextContent(/DIFFERS from the published fixed supply/);
     expect(screen.getByTestId("live-supply")).not.toHaveTextContent(/matches/);
   });
 
-  it("is simply hidden when the supply could not be read", () => {
-    render(<Transparency s={makeSnapshot()} chain={chain} />);
+  it("is simply hidden when the supply could not be read", async () => {
+    api.findPool.mockResolvedValue(undefined);
+    api.loadSupply.mockRejectedValue(new Error("rpc down"));
+    render(<App config={live} pollMs={0} />);
+    await screen.findByText(/has not been opened yet/i);
     expect(screen.queryByTestId("live-supply")).not.toBeInTheDocument();
   });
 });

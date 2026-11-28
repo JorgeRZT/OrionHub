@@ -8,7 +8,7 @@
 | Deployment tx | Base | `0xd62dfc3ea305d4c9a8984f304d33ab962b245daa8132298e97895de5f3f4a8d8` |
 | Website | Cloudflare Pages | <https://verifyorion.pages.dev> (permanent domain: verifyorion.com) |
 
-Not deployed yet: `OrionToken`, `OrionPresale`, `GenesisLocker`, vesting contracts, `OpsaleToken`.
+Not deployed yet: `OrionToken`, `OrionLauncher`, the vesting contracts, `OpsaleToken`.
 
 `OrionSpread` is **unaudited**. Its source is not yet verified on Basescan (needs a Basescan API key); the on-chain
 bytecode is identical to the build in `contracts/out` (see "Verify" below).
@@ -31,13 +31,11 @@ forge script script/DeployOpsale.s.sol:DeployOpsale --rpc-url "$RPC" --private-k
 On Base the gas is paid in **ETH**: a wallet that only holds USDC cannot deploy. Deploying `OrionSpread` costs about
 520,000 gas (a fraction of a US cent at the gas price of 27 November 2026).
 
-For the presale, `PRESALE_END` should leave the community plenty of time (90 days after the start is the proposal) and
-`FINALIZATION_TIMEOUT` is the emergency window after the end (default 365 days; allowed 7 days to 10 years). The
-second one is only a safety valve, never a deadline for buyers.
+ORION and its pool: see [`AERODROME-LAUNCH.md`](AERODROME-LAUNCH.md) for the two scripts (`DeployAerodrome`, then
+`SeedPool` run by the account that will hold the LP tokens) and the environment variables they read. Rehearse first on a
+fork. **Do not deploy before the audit and the legal review.**
 
-The full ORION stack (`DeployOrion.s.sol`) needs the variables listed in the script (USDC, position manager,
-multisig, beneficiaries, presale window); read it before running. **Do not deploy it before the audit and the legal
-review.**
+The LP tokens are **not locked**. Decide, and announce in advance, whether and when to lock them.
 
 ### Verify what is on-chain
 
@@ -72,7 +70,7 @@ wallet-draining activity"* (*"Malicious: flagged as unsafe"*). What we checked:
   and never uses `permit`, `setApprovalForAll` or similar. Strings such as `personal_sign` in the bundle come from the
   ethers library, not from our code.
 - Likely reasons for a heuristic flag: a brand-new site on a free shared subdomain (`pages.dev`), the words
-  *verify* / *presale* in the name, a wallet connection followed by token approvals, and an **unverified** contract
+  *verify* / *verify* in the name, a wallet connection followed by token approvals, and an **unverified** contract
   that moves tokens with `transferFrom` after an approval.
 
 What helps, and what we deliberately do **not** do (no cloaking or hiding code from scanners):
@@ -87,13 +85,13 @@ What helps, and what we deliberately do **not** do (no cloaking or hiding code f
 Until the flag is cleared, tell users that it is a false positive that is being reported, and let them check the
 source and the contract themselves. Never tell users to ignore wallet warnings in general.
 
-## Before the presale goes live
+## Before the launch goes live
 
-- [ ] Final tokenomics frozen and published (see `ORION_Tokenomics_Presale_Spec_v0.1.md`)
+- [ ] Final tokenomics frozen and published (see `docs/AERODROME-LAUNCH.md`): the allocation cannot change after deployment
 - [ ] Legal review for Spain / the EU (MiCA) completed
-- [ ] Independent audit of token, presale, locker and vesting; report linked from the website
-- [ ] Rehearsal on Base Sepolia, including a failed and a finalised presale
-- [ ] Treasury multisig signers and threshold announced
+- [ ] Independent audit of the token, launcher and vesting contracts; report linked from the website
+- [ ] Fork rehearsal passes: `BASE_RPC_URL=... forge test --match-path "test/fork/Aerodrome*"`
+- [ ] Beneficiary addresses decided (founder wallet or multisig) and published
+- [ ] Decision taken, and written on the website, about whether and when the LP tokens are locked
 - [ ] Source verified on Basescan for every contract
-- [ ] `VITE_PRESALE_ADDRESS`, `VITE_ORION_ADDRESS`, `VITE_LOCKER_ADDRESS`, `VITE_PRESALE_DEPLOY_BLOCK` set and the
-      site redeployed
+- [ ] `VITE_ORION_ADDRESS`, `VITE_LAUNCHER_ADDRESS` (and optionally `VITE_POOL_ADDRESS`) set and the site redeployed

@@ -3,23 +3,24 @@
 The project's claims are tested, not just stated. Run everything with:
 
 ```bash
-cd contracts && ./install-deps.sh && forge test          # ~200 tests
-cd ../portal && npm ci && npm test                       # ~300 tests
+cd contracts && ./install-deps.sh && forge test          # ~110 tests
+cd ../portal && npm ci && npm test                       # ~230 tests
 ```
 
 ## Contracts (Foundry)
 
 | Layer | What it proves |
 |---|---|
-| Unit | Every state, every revert, boundary values (soft cap ± 1, last valid second of the finalisation window, exact limits) |
-| Fuzz | Funds are conserved for any amount and wallet count; the split is always equal; the remainder is always smaller than the number of recipients |
-| Invariant | USDC held = what contributors can still withdraw; token supply constant; ORION always backs claims and liquidity; `OrionSpread` never holds tokens or native currency |
-| Adversarial | Re-entrancy from tokens and from receivers, fee-on-transfer, no-return and false-returning tokens, blocklisting tokens, recipients that reject ETH, forced ETH |
-| Both token orderings | The presale suite runs twice, with USDC sorting before and after ORION in the Uniswap pool |
-| Fork (real Uniswap v3 + USDC on Base) | The Genesis position really is unrecoverable by any account; fees really flow; a 300-recipient USDC batch costs ~8.9 M gas |
+| Unit | The launcher: price is exactly USDC / ORION, only the beneficiary, only once, failed launch does not burn the one shot, griefer donations, pre-created pools. Rewards vesting: 5/20/25/30/20% by year, linear inside each year |
+| Fuzz | The opening price equals the USDC given for any amount; the rewards schedule never decreases and never exceeds the allocation; the split in `OrionSpread` is always equal |
+| Invariant | Token supply constant; `OrionSpread` never holds tokens or native currency |
+| Deployment | The allocation adds up to the fixed supply; every bucket holds exactly its share; no personal wallet holds ORION; vesting starts and ends where the documents say |
+| Adversarial | Re-entrancy from tokens and receivers in `OrionSpread`, fee-on-transfer and blocklisting tokens, a pre-created pool, USDC donated to the pool |
+| Both token orderings | The launcher and deployment suites run twice, with USDC sorting before and after ORION |
+| Fork (real Aerodrome + USDC on Base) | The pool is the factory's real volatile pool; a real 5 USDC swap moves the price about 21%; a griefer cannot block the launch; the LP tokens really are withdrawable (the documented trade-off) |
 
 ```bash
-BASE_RPC_URL=https://mainnet.base.org forge test --match-path "test/fork/*"
+BASE_RPC_URL=https://mainnet.base.org forge test --match-path "test/fork/*"   # Aerodrome and Spread forks
 forge coverage --report summary --no-match-path "test/fork/*"
 FOUNDRY_PROFILE=ci forge test          # more fuzz runs and deeper invariants
 ```
@@ -29,13 +30,10 @@ FOUNDRY_PROFILE=ci forge test          # more fuzz runs and deeper invariants
 | Layer | What it proves |
 |---|---|
 | Library | Formatting, validation, recipient parsing (checksums, duplicates, CSV), batching, error decoding |
-| UI | Pages and flows with a simulated MetaMask: approve exactly the amount, send, resume after a failed batch, native mode |
-| Integration (anvil) | The portal's code against the **real compiled contracts** on a local node: full presale lifecycles, leaderboard from real events, Spread to 650 wallets in 3 transactions |
+| UI | Pages and flows with a simulated MetaMask: approve exactly the amount, send, resume after a failed batch, native mode; the market card with a mocked pool |
 | Consistency | ABIs in the portal match the compiled contracts; whitepaper numbers match the website and the contract logic; the documented limits are the contract's |
 | Messaging | The site and the whitepaper never use absolute safety or return claims |
 | Security | The production config has no secrets; the CSP allows only the configured RPC; the bundle has no keys |
-
-The anvil tests need `anvil` and `forge` on the PATH (they are skipped otherwise).
 
 ```bash
 RUN_ONLINE=1 npx vitest run src/test/production-config.test.ts   # compares the on-chain bytecode of OrionSpread with the build

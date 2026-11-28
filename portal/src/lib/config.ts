@@ -4,16 +4,17 @@ import { BASE, chainById, type ChainConfig } from "./chains";
 export interface AppConfig {
   chain: ChainConfig;
   rpcUrl: string;
-  presale?: string;
-  usdc?: string;
+  /** ORION token. Not set until it is deployed. */
   orion?: string;
-  locker?: string;
+  usdc?: string;
+  /** The one-shot launcher that opened the pool. */
+  launcher?: string;
+  /** The ORION/USDC Aerodrome pool. If unset, the site looks it up from the factory once ORION is set. */
+  pool?: string;
   /** OrionSpread contract (bulk distribution page). */
   spread?: string;
   /** OPSALE announcement token (quick-select in the Spread page). */
   opsale?: string;
-  /** First block to scan for contributions (the presale deployment block). */
-  fromBlock: number;
 }
 
 type Env = Record<string, string | undefined>;
@@ -25,13 +26,6 @@ function parseAddress(value: string | undefined): string | undefined {
   return getAddress(v);
 }
 
-function parseBlock(value: string | undefined): number {
-  const v = value?.trim();
-  if (!v) return 0;
-  if (!/^\d+$/.test(v)) throw new Error(`Invalid block number in configuration: ${v}`);
-  return Number(v);
-}
-
 /** Builds the runtime configuration from Vite env variables (injected for testability). */
 export function loadConfig(env: Env): AppConfig {
   const chainId = Number(env.VITE_CHAIN_ID?.trim() || BASE.id);
@@ -40,16 +34,16 @@ export function loadConfig(env: Env): AppConfig {
   return {
     chain,
     rpcUrl: env.VITE_RPC_URL?.trim() || chain.rpcUrl,
-    presale: parseAddress(env.VITE_PRESALE_ADDRESS),
-    usdc: parseAddress(env.VITE_USDC_ADDRESS),
     orion: parseAddress(env.VITE_ORION_ADDRESS),
-    locker: parseAddress(env.VITE_LOCKER_ADDRESS),
+    usdc: parseAddress(env.VITE_USDC_ADDRESS),
+    launcher: parseAddress(env.VITE_LAUNCHER_ADDRESS),
+    pool: parseAddress(env.VITE_POOL_ADDRESS),
     spread: parseAddress(env.VITE_SPREAD_ADDRESS),
     opsale: parseAddress(env.VITE_OPSALE_ADDRESS),
-    fromBlock: parseBlock(env.VITE_PRESALE_DEPLOY_BLOCK),
   };
 }
 
+/** True once the token is deployed and the site can show live market data. */
 export function isConfigured(config: AppConfig): boolean {
-  return Boolean(config.presale);
+  return Boolean(config.orion);
 }

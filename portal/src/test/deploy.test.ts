@@ -82,7 +82,7 @@ describe("Cloudflare Pages project files", () => {
 
   it("the README and the whitepaper announce the same site", () => {
     const readme = readFileSync(resolve(root, "../README.md"), "utf8");
-    const whitepaper = readFileSync(resolve(root, "../ORION_Whitepaper_v0.1.md"), "utf8");
+    const whitepaper = readFileSync(resolve(root, "../ORION_Whitepaper_v0.2.md"), "utf8");
     for (const text of [readme, whitepaper]) expect(text).toContain(SITE.url);
     expect(readme).toContain(SITE.pagesDev);
     const deployment = readFileSync(resolve(root, "../docs/DEPLOYMENT.md"), "utf8");
@@ -92,7 +92,7 @@ describe("Cloudflare Pages project files", () => {
   });
 
   it("does not leave references to the old, abandoned addresses anywhere", () => {
-    const files = ["../README.md", "../docs/DEPLOYMENT.md", "../docs/ARCHITECTURE.md", "../CHANGELOG.md", "../ORION_Whitepaper_v0.1.md", "../ORION_Master_Project_Document_v0.1.md",
+    const files = ["../README.md", "../docs/DEPLOYMENT.md", "../docs/ARCHITECTURE.md", "../CHANGELOG.md", "../ORION_Whitepaper_v0.2.md", "../ORION_Master_Project_Document_v0.1.md",
       "../ORION_Tokenomics_Presale_Spec_v0.1.md", "wrangler.toml", "package.json", "../contracts/src/OpsaleToken.sol", "src/content.ts"];
     for (const f of files) expect(readFileSync(resolve(root, f), "utf8"), f).not.toMatch(/orionpresale\.pages\.dev|orion-presale/i);
   });

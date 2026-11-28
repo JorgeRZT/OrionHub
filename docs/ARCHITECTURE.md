@@ -8,30 +8,29 @@ flowchart LR
     U([User + MetaMask]) --> W[Website<br/>React + ethers<br/>Cloudflare Pages]
     W -- read via public RPC --> B[(Base)]
     W -- transactions signed in the wallet --> B
-    B --- P[OrionPresale]
     B --- T[OrionToken]
-    B --- L[GenesisLocker]
+    B --- L[OrionLauncher]
+    B --- V[Vesting contracts]
     B --- S[OrionSpread]
-    P -- creates position, hands NFT --> L
-    P -- liquidity --> UNI[Uniswap v3]
+    L -- opens the pool once --> A[Aerodrome ORION/USDC pool]
 ```
 
 ## Contracts
 
 | Contract | Responsibility | Privileges |
 |---|---|---|
-| `OrionToken` | ERC-20 + permit. 1,000,000,000 fixed supply, minted once in the constructor to the presale and vesting contracts | none: no owner, mint, burn, upgrade, pause, blacklist or tax (see "Supply guarantees") |
-| `OrionPresale` | Contributions, withdrawals, refunds, claims, finalisation | none (no admin; state derived from time and totals) |
-| `GenesisLocker` | Receives the Genesis Uniswap v3 position NFT and keeps it forever | none; can only `collect` fees to a fixed recipient |
+| `OrionToken` | ERC-20 + permit. 1,000,000,000 fixed supply, minted once in the constructor to the launcher and the vesting contracts | none: no owner, mint, burn, upgrade, pause, blacklist or tax (see "Supply guarantees") |
+| `OrionLauncher` | Holds the pool's ORION and opens the Aerodrome volatile pool once, with the beneficiary's USDC; mints the LP tokens to the beneficiary | `launch` only by the beneficiary, once. It does not lock the LP tokens |
+| `OrionRewardsVesting` | Rewards bucket, released on a slow-start schedule (5/20/25/30/20% by year) | beneficiary only receives what the schedule released |
 | `OrionSpread` | Splits an amount equally between up to 300 wallets in one transaction | none (no owner, no fee, non-custodial) |
 | `OpsaleToken` | Announcement token (OPSALE), 1,000,000 supply, 0 decimals | none |
-| OpenZeppelin `VestingWallet` | One per allocation bucket | beneficiary only |
+| OpenZeppelin `VestingWallet` | Treasury, team and liquidity reserve | beneficiary only |
 
-### Deployment wiring (token ↔ presale)
+### Deployment wiring (token <-> launcher)
 
-The presale needs the token address and the token needs the presale address (it mints into it). `DeployOrion` solves
-this without any setter: it creates the presale first, with the token address predicted from the deployer's next
-nonce, then creates the token and asserts the prediction. No externally owned account ever holds ORION.
+The launcher needs the token address and the token needs the launcher address (it mints into it). `DeployAerodrome`
+solves this without any setter: it predicts the token address from the deployer's next nonce, creates the launcher with
+it, then creates the token and asserts the prediction. No externally owned account ever holds ORION.
 
 ## Supply guarantees
 
@@ -47,48 +46,27 @@ by the code (the whole supply is minted once in the constructor, which reverts u
 
 The website shows `totalSupply()` read live from the contract and flags any difference from the fixed supply.
 
-## Presale lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> Pending
-    Pending --> Active: startTime
-    Active --> Active: contribute / withdraw
-    Active --> Ended: endTime or hard cap
-    Ended --> Failed: raised < soft cap
-    Ended --> Finalizable: raised >= soft cap
-    Finalizable --> Finalized: finalizePresale() (anyone)
-    Finalizable --> Failed: emergency window passes (365 days proposed)
-    Failed --> [*]: refund() (no fee, no deadline)
-    Finalized --> [*]: claim()
-```
-
-The state is computed from time and totals, so there is no admin switch to open, close, pause or redirect the sale.
-
-Refund rules: while **Active** a contributor can withdraw everything at any moment; if the sale **Failed**, everyone can
-refund in full with no deadline; once it ended successfully, withdrawals close because the funds become the locked
-liquidity and the treasury share.
-
-### Finalisation
+## Launch sequence
 
 ```mermaid
 sequenceDiagram
-    participant Anyone
-    participant Presale
-    participant Uniswap as Uniswap v3 PositionManager
-    participant Locker as GenesisLocker
-    participant Treasury
-    Anyone->>Presale: finalizePresale()
-    Presale->>Presale: finalized = true, amounts from stored state
-    Presale->>Uniswap: create pool at the presale price (reverts if the price differs)
-    Presale->>Uniswap: mint full-range position (60% of USDC + matching ORION)
-    Presale->>Locker: safeTransferFrom(position NFT)
-    Presale->>Treasury: remaining USDC (40% + unused)
-    Presale->>Treasury: unused ORION to the treasury vesting wallet
+    participant Deployer
+    participant Founder as Founder (LP recipient)
+    participant Launcher as OrionLauncher
+    participant Factory as Aerodrome PoolFactory
+    participant Pool as ORION/USDC pool
+    Deployer->>Launcher: deploy (token address predicted)
+    Deployer->>Launcher: token mints 1% to the launcher, 99% to vesting contracts
+    Founder->>Launcher: launch(usdcAmount)  (once)
+    Launcher->>Factory: getPool or createPool(ORION, USDC, volatile)
+    Launcher->>Pool: send USDC (from the founder) and all its ORION
+    Launcher->>Pool: mint(founder)
+    Pool-->>Founder: LP tokens (not locked)
 ```
 
-The call takes no parameters. Any failure reverts everything, so the presale stays finalisable and can be retried
-until the emergency window ends (an immutable deployment parameter, 365 days proposed, 7 days to 10 years allowed). It is not a deadline for buyers, who can join until the sale ends.
+Any failure reverts everything and the launcher stays usable. It refuses a pool that already has liquidity, reuses an
+empty pre-created pool and counts USDC that someone sent beforehand as part of the liquidity (it can only raise the
+price). All of this is tested on a fork against the real Aerodrome contracts.
 
 ## Orion Spread
 
@@ -110,8 +88,9 @@ wallets (or takes a fixed amount per wallet), so the contract never has a remain
 - **Routing.** A tiny history-based router (`/` and `/spread`); Cloudflare Pages falls back to `index.html`.
 - **Wallet.** EIP-1193 provider (`window.ethereum`, MetaMask preferred) wrapped by ethers v6. The site can switch or add
   the Base network. Approvals are always for the exact amount that will be spent.
-- **Reads.** A public RPC when no wallet is connected; the leaderboard is built from `Contributed` events plus the
-  current `contributions(address)` of each buyer, with chunked log scanning for RPCs with range limits.
+- **Reads.** A public RPC when no wallet is connected. The market card reads the pool's reserves from Aerodrome and
+  the token's `totalSupply()`, and flags any difference from the published fixed supply. The site never sends a
+  transaction to the exchange.
 - **Safety.** Strict content security policy generated at build time from the configured RPC; the PDF is excluded so the
   browser's PDF viewer works. No analytics, no external fonts, no secrets in the bundle.
 - **Content.** Texts and data live in `src/content.ts`; tests check them against the whitepaper and the contracts.

@@ -4,9 +4,9 @@
 
 **Verifiable rules. Useful apps. Gradual community governance.**
 
-A token ecosystem on Base built around specific, testable commitments: a refundable presale with permissionless
-finalisation, liquidity locked by a contract that cannot release it, and a bulk-distribution tool, with Solidity
-contracts, a React website and the whitepaper, all in one repository.
+A token ecosystem on Base built around specific, testable commitments: a fixed supply with no owner, vesting enforced by
+contracts, a launch with **no presale** (the founder seeds a small Aerodrome pool), and a bulk-distribution tool, with
+Solidity contracts, a React website and the whitepaper, all in one repository.
 
 [![CI](https://github.com/JorgeRZT/OrionHub/actions/workflows/ci.yml/badge.svg)](https://github.com/JorgeRZT/OrionHub/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/JorgeRZT/OrionHub)](LICENSE)
@@ -30,43 +30,42 @@ contracts, a React website and the whitepaper, all in one repository.
 
 </div>
 
-> **Status: draft.** The contracts are tested but **not audited**. Only `OrionSpread` is deployed (Base mainnet); the
-> presale and the ORION token are not. Tokenomics are proposals. Nothing here is financial, legal or tax advice, and
-> crypto-assets can lose all their value. Read the [whitepaper](ORION_Whitepaper_v0.1.md) risk section first.
+> **Status: draft, branch `aerodrome-launch`.** The contracts are tested but **not audited**. Only `OrionSpread` is
+> deployed (Base mainnet); the ORION token and its pool are not. There is no presale: the plan is a launch with about
+> 50 USDC of the founder's own money in an Aerodrome pool that is **not locked** (see
+> [`docs/AERODROME-LAUNCH.md`](docs/AERODROME-LAUNCH.md)). Tokenomics are proposals. Nothing here is financial, legal or
+> tax advice, and crypto-assets can lose all their value. Read the [whitepaper](ORION_Whitepaper_v0.2.md) risk section first.
 
 ## What is in here
 
 | | |
 |---|---|
 | **`OrionToken`** | Fixed supply (1,000,000,000), minted once to the allocation contracts. **No owner, no mint, no burn, no upgrade, no pause or tax**: the supply cannot be inflated or altered, and tests enforce it |
-| **`OrionPresale`** | Refundable USDC presale. State is derived from time and totals, so there is no admin. Anyone can finalise; finalisation creates the Uniswap v3 liquidity |
-| **`GenesisLocker`** | Holds the initial liquidity position forever. It has no function to withdraw it, only to collect fees to a fixed address |
+| **`OrionLauncher`** | One-shot contract that holds the pool's ORION and opens the Aerodrome pool with the founder's USDC. The LP tokens go to the founder and are **not locked** |
+| **`CreatorToken`** | The token the website's Token Creator deploys: fixed supply, minted once to the creator, no owner or any other power |
+| **`OrionRewardsVesting`** | OpenZeppelin vesting wallet with a slow-start schedule for the rewards bucket (5/20/25/30/20% by year) |
 | **`OrionSpread`** | Splits an amount equally between up to 300 wallets in one transaction. Non-custodial, no owner, no fee. **Live on Base** |
 | **`OpsaleToken`** | OPSALE announcement token (1,000,000 supply, 0 decimals) |
-| **Website** | Landing page, presale dashboard (progress, timeline, your position, top buyers), Orion Spread tool, whitepaper |
-| **Documents** | Whitepaper, master project document, tokenomics and presale specification |
+| **Website** | Landing page, live pool card (reserves, price, supply check), Orion Spread tool, **Token Creator and Market Maker**, whitepaper |
+| **Documents** | Whitepaper v0.2, master project document, [launch and tokenomics](docs/AERODROME-LAUNCH.md) |
 
 Live contract: **`OrionSpread`** on Base,
 [`0x15E838A0916eB948A9Ee3e1Be5a968c395F88174`](https://basescan.org/address/0x15E838A0916eB948A9Ee3e1Be5a968c395F88174)
 (unaudited).
 
-## How the presale works
+## How the launch works
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Pending
-    Pending --> Active: start
-    Active --> Finalizable: ended, minimum met
-    Active --> Failed: ended, minimum missed
-    Finalizable --> Finalized: anyone finalises, liquidity locked
-    Finalizable --> Failed: emergency window passes (365 days proposed)
-    Failed --> [*]: full refunds, no fee, no deadline
-    Finalized --> [*]: buyers claim ORION
+flowchart LR
+    D[Deploy] -->|mints 100% of the supply| C[Launcher 1% + vesting contracts 99%]
+    C --> F[Founder calls launch with about 50 USDC]
+    F --> P[Aerodrome ORION/USDC pool]
+    P --> T[Anyone trades]
+    C -.->|unlocks on public schedules| V[Rewards, treasury, team, liquidity reserve]
 ```
 
-While the presale is live a contributor can withdraw everything at any moment. If it fails, everyone can refund in
-full. Once it ends successfully the funds become the locked liquidity and the treasury share. Details in
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Nothing is sold and nothing is refundable because nothing is raised. The pool is tiny and its LP tokens are not locked:
+the whitepaper and the website say so plainly. Details in [`docs/AERODROME-LAUNCH.md`](docs/AERODROME-LAUNCH.md).
 
 ## Quick start
 
@@ -80,19 +79,11 @@ cd contracts && ./install-deps.sh && forge build && forge test
 cd ../portal && cp .env.example .env && npm ci && npm run dev
 ```
 
-Local demo with the whole stack on anvil (mock USDC and a mock Uniswap position manager):
-
-```bash
-anvil &
-cd contracts && forge script script/DeployLocal.s.sol:DeployLocal --rpc-url http://127.0.0.1:8545 \
-  --broadcast --private-key <anvil account 0 key>      # addresses go to contracts/deployments/local.json
-```
-
 ## Tests
 
-About 200 contract tests (unit, fuzz, invariant, adversarial, plus fork tests against the real Uniswap v3 and USDC on
-Base) and about 300 website tests (library, UI, integration against the real compiled contracts on anvil, and
-consistency checks between the whitepaper, the website and the contracts). See [`docs/TESTING.md`](docs/TESTING.md).
+About 110 contract tests (unit, fuzz, invariant, adversarial, plus fork tests against the real Aerodrome factory and
+USDC on Base) and about 230 website tests (library, UI, and consistency checks between the whitepaper, the website and
+the contracts). See [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Project structure
 
@@ -104,9 +95,9 @@ consistency checks between the whitepaper, the website and the contracts). See [
 │   ├── scripts/               CSP/headers generation, whitepaper PDF build
 │   └── public/                favicon and whitepaper.pdf
 ├── docs/                      Architecture, deployment, testing, Orion Spread
-├── ORION_Whitepaper_v0.1.md   Whitepaper (source of the PDF)
+├── ORION_Whitepaper_v0.2.md   Whitepaper (source of the PDF)
 ├── ORION_Master_Project_Document_v0.1.md
-├── ORION_Tokenomics_Presale_Spec_v0.1.md
+├── ORION_Tokenomics_Presale_Spec_v0.1.md   (superseded on this branch)
 ├── SECURITY.md  CONTRIBUTING.md  CHANGELOG.md  LICENSE
 └── .github/                   CI, issue and pull request templates
 ```
@@ -115,14 +106,15 @@ consistency checks between the whitepaper, the website and the contracts). See [
 
 | Document | Contents |
 |---|---|
-| [Whitepaper](ORION_Whitepaper_v0.1.md) | Vision, ecosystem, token, presale, liquidity, governance, risks, decisions |
+| [Whitepaper](ORION_Whitepaper_v0.2.md) | Vision, ecosystem, token, launch, liquidity, governance, risks, decisions |
 | [Master project document](ORION_Master_Project_Document_v0.1.md) | Baseline of decisions, recommendations and open questions |
-| [Tokenomics and presale spec](ORION_Tokenomics_Presale_Spec_v0.1.md) | Proposed parameters and design choices |
-| [Architecture](docs/ARCHITECTURE.md) | Contracts, lifecycle and finalisation diagrams, website design |
+| [Launch and tokenomics](docs/AERODROME-LAUNCH.md) | The no-presale plan, five iterations, final allocation, limits |
+| [Old presale spec](ORION_Tokenomics_Presale_Spec_v0.1.md) | Superseded on this branch; still describes `main` |
+| [Architecture](docs/ARCHITECTURE.md) | Contracts, launch sequence, website design |
 | [Deployment](docs/DEPLOYMENT.md) | Addresses, deploying contracts and the site, pre-launch checklist |
 | [Testing](docs/TESTING.md) | Test layers and how to run them |
 | [Orion Spread](docs/ORION-SPREAD.md) | Using the tool, contract API, cost, caveats |
-| [Presale hardening plan](docs/PRESALE-HARDENING.md) | Properties to prove, test and analysis work items, exit criteria for mainnet |
+| [Token Creator and Market Maker](docs/TOKEN-CREATOR.md) | Deploy a token and open its pool on Aerodrome or Uniswap v2/v3/v4, with optional burn |
 | [Security policy](SECURITY.md) | Reporting, scope, known limitations |
 | [Contributing](CONTRIBUTING.md) | Setup and rules |
 
@@ -132,7 +124,7 @@ consistency checks between the whitepaper, the website and the contracts). See [
 - **Limited privileges**: no owner, no mint, no blacklist, no hidden admin.
 - **Honest claims**: the test suite rejects absolute statements such as "risk-free" or "guaranteed returns", and
   proposals must be labelled as proposals.
-- **Locked liquidity is not price stability**, and verified source is not an audit.
+- **Liquidity is not price stability** (and ours is small and unlocked), and verified source is not an audit.
 
 ## Contributing and security
 

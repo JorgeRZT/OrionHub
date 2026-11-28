@@ -4,6 +4,25 @@ All notable changes. Version numbers follow the documents, not semantic versioni
 
 ## Unreleased
 
+### Token Creator and Market Maker (`/token-creator`)
+- New page with two wallet-only tools: deploy a plain fixed-supply token (new `CreatorToken` contract, CREATE2 with a random
+  salt) and open its pool on Aerodrome or Uniswap v2/v3/v4 with USDC or WETH, optionally burning the position in the same
+  transaction. Tested against the real exchanges on a Base fork. See `docs/TOKEN-CREATOR.md`.
+
+### Branch `aerodrome-launch`: launch without a presale
+- **Plan change.** No presale and no fundraising. The founder seeds one Aerodrome volatile pool with about 50 USDC and 1%
+  of the supply; the LP tokens are **not locked** (stated on the site and in the whitepaper).
+- Contracts: new `OrionLauncher` (one-shot pool opening, tested against the real Aerodrome on a Base fork) and
+  `OrionRewardsVesting` (slow-start schedule); `DeployAerodrome` and `SeedPool` scripts. Removed `OrionPresale`,
+  `GenesisLocker`, their scripts, mocks and tests (still on `main`). `OrionToken`, `OrionSpread` unchanged.
+- Tokenomics: new allocation (rewards 50, treasury 25, team 15, liquidity reserve 9, opening pool 1) after five
+  documented iterations, see `docs/AERODROME-LAUNCH.md` and `docs/tokenomics-model/`.
+- Website: presale dashboard, leaderboard and timeline removed; new live market card (pool reserves, price, supply check),
+  rewritten tokenomics, liquidity, FAQ, roadmap and decisions sections.
+- Whitepaper v0.2 replaces v0.1.
+
+### Earlier, on `main`
+
 ### Contracts
 - `OrionPresale`: the 30-day finalisation timeout is now an **immutable deployment parameter**
   (`finalizationTimeout`, 7 days to 10 years, 365 days proposed). It is only an emergency valve after the sale ends,

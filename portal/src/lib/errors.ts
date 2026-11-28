@@ -1,6 +1,5 @@
 import { Interface } from "ethers";
-import { PRESALE_ABI } from "./abi";
-import { PresaleState, STATE_LABEL, toPresaleState } from "./state";
+import { LAUNCHER_ABI } from "./abi";
 
 const EXTRA_ERRORS = [
   "error NoRecipients()",
@@ -17,19 +16,14 @@ const EXTRA_ERRORS = [
   "error AddressEmptyCode(address target)",
 ];
 
-const iface = new Interface([...(PRESALE_ABI as unknown as string[]), ...EXTRA_ERRORS]);
+const iface = new Interface([...(LAUNCHER_ABI as unknown as string[]), ...EXTRA_ERRORS]);
 
 const KNOWN_MESSAGES: Record<string, string> = {
-  ZeroAmount: "The amount must be greater than zero.",
-  BelowMinimum: "Your total contribution would be below the minimum.",
-  ExceedsWalletCap: "This would exceed the per-wallet limit.",
-  NothingToWithdraw: "You have no contribution to withdraw or refund.",
-  NothingToClaim: "You have nothing to claim.",
-  AlreadyClaimed: "You already claimed your ORION.",
-  InsufficientOrionBacking: "The presale contract is not fully backed with ORION. Please contact the team.",
-  PoolPriceMismatch:
-    "The liquidity pool was initialised at an unexpected price, so finalisation is blocked. If it is not resolved before the deadline, refunds open automatically.",
-  ReentrancyGuardReentrantCall: "Reentrant call blocked.",
+  NotBeneficiary: "Only the account that owns the launch can open the pool.",
+  AlreadyLaunched: "The pool has already been opened. It can only be done once.",
+  NothingToLaunch: "There is nothing to launch: the amount is zero or the launcher holds no ORION.",
+  PoolNotEmpty: "The pool already has liquidity, so it cannot be opened again.",
+  NoLiquidityMinted: "The pool did not create any liquidity.",
   NoRecipients: "Add at least one recipient.",
   AmountTooSmall: "The amount is too small to give every wallet something.",
   PlainTransfersNotAccepted: "Funds cannot be sent to this contract directly.",
@@ -72,10 +66,6 @@ export function describeError(error: unknown): string {
     try {
       const parsed = iface.parseError(data);
       if (parsed) {
-        if (parsed.name === "WrongState") {
-          const s = toPresaleState(parsed.args[0] as bigint);
-          return `This action is not available right now (presale state: ${STATE_LABEL[s]}).`;
-        }
         if (parsed.name === "TooManyRecipients") return `Too many recipients for one transaction (${parsed.args[0]}).`;
         if (parsed.name === "ZeroAddressRecipient") return `Recipient number ${indexed(parsed.args)} of this batch is the zero address.`;
         if (parsed.name === "InvalidRecipient") return `Recipient number ${indexed(parsed.args)} of this batch cannot receive funds (it is the contract or the token itself).`;
@@ -97,4 +87,3 @@ export function describeError(error: unknown): string {
   return message ? `Something went wrong: ${message}` : "Something went wrong.";
 }
 
-export { PresaleState };
