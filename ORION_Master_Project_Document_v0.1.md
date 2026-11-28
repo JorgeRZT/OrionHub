@@ -1,5 +1,8 @@
 # ORION --- Master Project Document
 
+> **Note (branch `aerodrome-launch`).** This baseline predates the decision to launch without a presale. The current plan is in
+> `docs/AERODROME-LAUNCH.md` and `ORION_Whitepaper_v0.2.md`; the master document is kept for its record of decisions.
+
 **Version:** 0.1\
 **Status:** Initial project baseline --- decisions, recommendations, and
 open questions are explicitly distinguished\

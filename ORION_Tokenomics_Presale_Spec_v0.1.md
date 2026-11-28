@@ -1,5 +1,7 @@
 # ORION — Tokenomics & Presale Specification
 
+> **Superseded on branch `aerodrome-launch`** (no presale): see `docs/AERODROME-LAUNCH.md`. This document still describes the plan on `main`.
+
 **Version:** 0.1 (draft proposal)
 **Status:** Every value below is a **proposal or placeholder** unless marked "Decided in Master Doc". Nothing here is approved.
 **Depends on:** ORION_Master_Project_Document_v0.1.md
